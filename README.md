@@ -31,7 +31,7 @@ Pain is hard to put into words, and harder to remember accurately a week later i
 - **Body & mind on one timeline.** Stress, mood, sleep, optional on every record.
 - **Two exports.** For your clinician: since your last visit, in the order clinicians are trained to read (SOCRATES), with an "already checked" column. For you: the whole line, gaps and all.
 - **Who to see.** When you ask, a transparent lookup lists where people with records like yours usually start. Two or three doors, never one; emergency last.
-- **Opens offline.** After the first visit the app and the body model are cached on the phone, so it opens with no network (tested in Chromium; Safari not yet).
+- **Opens offline.** After the first visit the app and the body model are cached on the phone, so it opens with no network (checked in Chromium and in Safari on an iPhone).
 - **Yours.** Everything stays on your device. Export a backup file whenever you like. No account, no server, no analytics.
 - 中文 / English.
 
@@ -88,7 +88,6 @@ Records are plain JSON. See [`core/schema/README.md`](core/schema/README.md). Th
 - Faster on older phones: draw each layer as one mesh instead of one per part
 - An organ layer, so "deep" marks have something to land on
 - More languages for the body part names and the exports
-- Check the offline cache in Safari on a real iPhone (passes in Chromium today)
 
 ## Contributing
 
