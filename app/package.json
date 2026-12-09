@@ -6,17 +6,18 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/make-sw.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "node e2e/d0.e2e.mjs",
     "model:placeholder": "node scripts/make-placeholder.mjs",
     "e2e:webkit": "e2e/run-webkit.sh 390x844 full && e2e/run-webkit.sh 375x667 layout && e2e/run-webkit.sh 390x844 d1",
     "e2e:d1": "node e2e/d1.e2e.mjs",
-    "e2e:all": "npm run e2e && npm run e2e:d1 && npm run e2e:a11y",
+    "e2e:all": "npm run e2e && npm run e2e:d1 && npm run e2e:a11y && npm run e2e:offline",
     "shots": "node e2e/shots.mjs",
     "model:labels": "node scripts/merge-labels.mjs public/model/body.parts.json",
-    "e2e:a11y": "node e2e/a11y.e2e.mjs"
+    "e2e:a11y": "node e2e/a11y.e2e.mjs",
+    "e2e:offline": "node e2e/offline.e2e.mjs"
   },
   "dependencies": {
     "three": "0.186.1"

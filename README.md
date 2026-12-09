@@ -31,6 +31,7 @@ Pain is hard to put into words, and harder to remember accurately a week later i
 - **Body & mind on one timeline.** Stress, mood, sleep, optional on every record.
 - **Two exports.** For your clinician: since your last visit, in the order clinicians are trained to read (SOCRATES), with an "already checked" column. For you: the whole line, gaps and all.
 - **Who to see.** When you ask, a transparent lookup lists where people with records like yours usually start. Two or three doors, never one; emergency last.
+- **Opens offline.** After the first visit the app and the body model are cached on the phone, so it opens with no network (tested in Chromium; Safari not yet).
 - **Yours.** Everything stays on your device. Export a backup file whenever you like. No account, no server, no analytics.
 - 中文 / English.
 
@@ -74,6 +75,7 @@ Open it in Safari on a phone and add it to the home screen. The records stay in 
 node core/tests/run.mjs                      # data rules, exports, routing, no words of judgement in the strings
 cd app && npm run build && npm test          # types, unit tests
 npm run e2e && npm run e2e:d1                # real browser on a phone viewport: taps, forms, storage, exports, 1000-record and bad-import cases
+npm run e2e:offline                          # first visit online, then the network is cut: the body and saved records still load
 npm run e2e:webkit                           # the same in WebKit (Safari's engine), with touch input; needs WebKitGTK + WebKitWebDriver
 ```
 
@@ -86,7 +88,7 @@ Records are plain JSON. See [`core/schema/README.md`](core/schema/README.md). Th
 - Faster on older phones: draw each layer as one mesh instead of one per part
 - An organ layer, so "deep" marks have something to land on
 - More languages for the body part names and the exports
-- Works offline after the first visit (a service worker; today it needs the network to load)
+- Check the offline cache in Safari on a real iPhone (passes in Chromium today)
 
 ## Contributing
 

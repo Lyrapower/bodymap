@@ -268,6 +268,13 @@ Promise.all([loadBody(MODEL.url, MODEL.parts), state.load()]).then(([model]) => 
 
 void toast; void sheetsOpen;
 
+// ---------- offline ----------
+// Production builds ship dist/sw.js (scripts/make-sw.mjs). It caches the app and the body model so the page opens
+// without a network after the first visit; records stay in IndexedDB either way.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("offline cache unavailable", e)); });
+}
+
 // ---------- test hook (only with ?e2e) ----------
 if (new URLSearchParams(location.search).has("e2e")) {
   (window as any).__bodymap = {
