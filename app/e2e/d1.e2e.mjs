@@ -183,8 +183,11 @@ try {
   await page.locator(".sheet.in .hidden-file").setInputFiles(bkPath); await sleep(500);
   ok("8 importing again skips duplicates", (await all()).filter((r) => r.id.startsWith("a1b2c3d4")).length === 6 && (await page.locator(".toast").innerText()).includes(ui["backup.skipped"].zh));
   await tab("tab.timeline");
+  // The tab may still be mounting after the transition on a busy renderer.
+  // Wait for the chart, never the expected dot count.
+  await page.locator(".sheet.in svg.tl").waitFor({state:"visible",timeout:5000});
   const dots = await page.locator(".sheet.in .tl .dot").count();
-  ok("8 timeline draws one dot per mark", dots >= 6, String(dots));
+  ok("8 timeline draws one dot per mark", dots === 6, String(dots));
   ok("8 timeline shows a gap label", (await page.locator(".sheet.in").innerText()).includes(ui["timeline.gap"].zh));
   ok("8 timeline has no connecting lines (dots only)", (await page.locator(".sheet.in .tl path, .sheet.in .tl polyline").count()) === 0);
   await page.locator(".sheet.in .tl .dot").first().click(); await sleep(400);
