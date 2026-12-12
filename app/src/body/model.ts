@@ -1,6 +1,8 @@
 // Loads a body .glb and indexes it by part. Works the same for the placeholder and the Z-Anatomy export:
 // top-level groups name the layer (skin / muscle / bone / deep), each glTF node is one part,
 // parts.json maps original node names to part_id / side / layer and gives zh / en labels.
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { batch, lookup, type Span } from "./batch";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type Depth, type PartInfo, type PartsFile, layerFromName, resolvePartInfo } from "./naming";
@@ -19,7 +21,7 @@ export interface BodyModel {
   modelVersion: string;
   layers: Map<Depth, THREE.Mesh[]>;
   parts: Part[];
-  partOfMesh: Map<THREE.Mesh, Part>;
+  partAt(hit: THREE.Intersection): Part;
   labels: PartsFile["labels"];
 }
 
@@ -42,9 +44,9 @@ function partNodeOf(mesh: THREE.Object3D): THREE.Object3D {
   return mesh;
 }
 
-export async function loadBody(modelUrl: string, partsUrl: string | null): Promise<BodyModel> {
+export async function loadBody(modelUrl: string, partsUrl: string | null, progress?: (ev: ProgressEvent) => void): Promise<BodyModel> {
   const [gltf, parts] = await Promise.all([
-    new GLTFLoader().loadAsync(modelUrl),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl, progress),
     partsUrl ? fetch(partsUrl).then((r) => (r.ok ? (r.json() as Promise<PartsFile>) : null)).catch(() => null) : Promise.resolve(null),
   ]);
   const root = gltf.scene;
@@ -81,5 +83,19 @@ export async function loadBody(modelUrl: string, partsUrl: string | null): Promi
     if (!layers.has(l)) layers.set(l, []);
     layers.get(l)!.push(...p.meshes);
   }
-  return { root, modelVersion: parts?.model_version ?? "unknown", layers, parts: partList, partOfMesh, labels: parts?.labels ?? {} };
+  const ranges = new Map<THREE.Object3D, Span[]>();
+  for (const [layer, source] of layers) {
+    if (source.length === 1) continue;
+    const {mesh, spans} = batch(source, partOfMesh, root);
+    ranges.set(mesh, spans);
+    layers.set(layer, [mesh]);
+  }
+  function partAt(hit: THREE.Intersection) {
+    const spans = ranges.get(hit.object);
+    if (spans) return lookup(spans, hit.faceIndex);
+    const part = partOfMesh.get(hit.object as THREE.Mesh);
+    if (!part) throw Error("Missing part");
+    return part;
+  }
+  return { root, modelVersion: parts?.model_version ?? "unknown", layers, parts: partList, partAt, labels: parts?.labels ?? {} };
 }

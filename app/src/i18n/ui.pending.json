@@ -1,3 +1,8 @@
 {
+  "backup.writeFailed": {"en":"Could not restore. Check device storage and try again.","zh":"恢复未成功，请检查设备存储空间后再试。"},
+  "surface.title": {"en":"Surface finish","zh":"表面质感"},
+  "surface.tide": {"en":"Tide","zh":"潮汐"},
+  "surface.lines": {"en":"Contour","zh":"等高线"},
+  "surface.pearl": {"en":"Porcelain","zh":"白瓷"},
   "_note": "Strings the app needs that core/i18n/ui.json does not have yet. Owner of the final text: 钉 (core). Move into core/i18n/ui.json, then delete from here. The app test fails if a key exists in both, or if any value hits core FORBIDDEN."
 }

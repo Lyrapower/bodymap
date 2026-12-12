@@ -19,32 +19,11 @@ const PRESETS: Record<ViewPreset, { cy: number; h: number; w: number }> = {
 const LAYER_ORDER: Depth[] = ["skin", "muscle", "bone", "deep"];
 const TAP_SLOP_PX = 8, TAP_MAX_MS = 550, UNDERLYING_MAX_M = 0.06, ENVELOPE_SKIP_M = 0.02;
 
-function skinMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.FrontSide,
-    uniforms: { uBase: { value: new THREE.Color("#f9f9fb") }, uRim: { value: new THREE.Color("#7c82ad") } },
-    vertexShader: /* glsl */ `
-      varying vec3 vN; varying vec3 vV;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uBase; uniform vec3 uRim; varying vec3 vN; varying vec3 vV;
-      void main() {
-        float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-        float rim = pow(f, 2.2);
-        float key = clamp(dot(normalize(vN), normalize(vec3(-0.35, 0.8, 0.5))), 0.0, 1.0);
-        vec3 c = mix(uBase, uRim, rim * 0.9) * (0.92 + 0.08 * key);
-        gl_FragColor = vec4(c, 0.15 + 0.66 * rim);
-      }`,
-  });
-}
+import { skinMaterial } from "./surface";
 const LAYER_MATERIAL: Record<Depth, () => THREE.Material> = {
   skin: skinMaterial,
-  muscle: () => new THREE.MeshStandardMaterial({ color: "#dcc0ae", roughness: 0.78, metalness: 0 }),
-  bone: () => new THREE.MeshStandardMaterial({ color: "#eee8db", roughness: 0.62, metalness: 0 }),
+  muscle: () => new THREE.MeshStandardMaterial({ color: "#bf99a6", roughness: 0.78, metalness: 0 }),
+  bone: () => new THREE.MeshStandardMaterial({ color: "#e3edff", roughness: 0.62, metalness: 0 }),
   deep: () => new THREE.MeshStandardMaterial({ color: "#d9d3e6", roughness: 0.7, metalness: 0 }),
 };
 
@@ -90,12 +69,22 @@ export class Viewer {
     this.renderer.setAnimationLoop((now) => this.frame(now));
   }
 
+  private surface = skinMaterial();
+  private sweepStart = -Infinity;
+
+  setFinish(index: number) {
+    this.surface.uniforms.finish.value = index;
+    this.sweepStart = performance.now();
+    this.dirty = true;
+  }
+
   setModel(model: BodyModel) {
     this.model = model;
     for (const [layer, meshes] of model.layers) {
-      const mat = LAYER_MATERIAL[layer]();
+      const mat = layer === "skin" ? this.surface : LAYER_MATERIAL[layer]();
       for (const m of meshes) { m.material = mat; m.renderOrder = layer === "skin" ? 2 : 1; }
     }
+    this.sweepStart = performance.now();
     this.scene.add(model.root);
     model.root.updateMatrixWorld(true);
     for (const p of model.parts) this.worldBoxes.set(p, p.box.clone().applyMatrix4(p.node.matrixWorld));
@@ -115,6 +104,7 @@ export class Viewer {
   private applyLayers() {
     if (!this.model) return;
     for (const [layer, meshes] of this.model.layers) for (const m of meshes) m.visible = this.visible.has(layer);
+    this.surface.uniforms.layered.value = this.visible.size > 1;
     // A mark lives on its layer: peel the skin and the skin marks go with it.
     this.markers.forEach((mk, i) => (mk.mesh.visible = this.visible.has(this.picks[i].location.depth)));
     this.dirty = true;
@@ -131,7 +121,7 @@ export class Viewer {
     this.preset = preset;
     const { cy, h, w } = PRESETS[preset];
     const H = this.canvas.clientHeight || 1, W = this.canvas.clientWidth || 1;
-    const free = Math.max(0.35, (H - this.frameInsets.top - this.frameInsets.bottom) / H);
+    const free = Math.max(0.1, (H - this.frameInsets.top - this.frameInsets.bottom) / H);
     const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     const dist = Math.max((h / 2) / (tanV * free * 0.88), (w / 2) / (tanV * (W / H) * 0.9));
     const dir = this.camera.position.clone().sub(this.controls.target);
@@ -201,7 +191,7 @@ export class Viewer {
     for (const [layer, meshes] of this.model.layers) if (this.visible.has(layer)) targets.push(...meshes);
     const hit = this.raycaster.intersectObjects(targets, false)[0];
     if (!hit || !hit.face) return null;
-    const surfacePart = this.model.partOfMesh.get(hit.object as THREE.Mesh)!;
+    const surfacePart = this.model.partAt(hit);
     const part = surfacePart.info.generic ? this.underlying(hit) : surfacePart.info.envelope ? this.behindEnvelope(hit, surfacePart) : surfacePart;
     const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     if (normal.dot(this.raycaster.ray.direction) > 0) normal.negate();
@@ -224,7 +214,7 @@ export class Viewer {
       const d = this.worldBoxes.get(p)!.distanceToPoint(surfaceHit.point);
       if (d < bestD) { bestD = d; best = p; }
     }
-    return best ?? m.partOfMesh.get(surfaceHit.object as THREE.Mesh)!;
+    return best ?? m.partAt(surfaceHit);
   }
 
   // A tap that lands on a fascia / bursa / sheath is named by the muscle or bone right behind it, if any.
@@ -235,17 +225,17 @@ export class Viewer {
 
   private innerHits(): THREE.Intersection[] {
     const inner: THREE.Object3D[] = [];
-    for (const p of this.model!.parts) if (!p.info.generic) inner.push(...p.meshes);
-    return this.raycaster.intersectObjects(inner, false);
+    for (const [layer, meshes] of this.model!.layers) if (layer !== "skin") inner.push(...meshes);
+    return this.raycaster.intersectObjects(inner, false).filter(hit => !this.model!.partAt(hit).info.generic);
   }
 
   // First part along the ray, stepping past wrappings that have a real part within ENVELOPE_SKIP_M behind them.
   private skipEnvelope(hits: THREE.Intersection[]): Part {
     const m = this.model!;
-    const first = m.partOfMesh.get(hits[0].object as THREE.Mesh)!;
+    const first = m.partAt(hits[0]);
     if (!first.info.envelope) return first;
-    const solid = hits.find((h) => !m.partOfMesh.get(h.object as THREE.Mesh)!.info.envelope && h.distance - hits[0].distance <= ENVELOPE_SKIP_M);
-    return solid ? m.partOfMesh.get(solid.object as THREE.Mesh)! : first;
+    const solid = hits.find((h) => !m.partAt(h).info.envelope && h.distance - hits[0].distance <= ENVELOPE_SKIP_M);
+    return solid ? m.partAt(solid) : first;
   }
 
   // Body coordinate -> point on the surface of its depth layer. Used to redraw saved marks.
@@ -258,6 +248,24 @@ export class Viewer {
     const p = part.node.localToWorld(new THREE.Vector3(pl.x, pl.y, pl.z));
     const centre = this.worldBoxes.get(part)!.getCenter(new THREE.Vector3());
     const out = p.clone().sub(centre); if (out.lengthSq() < 1e-10) out.set(0, 0, 1); out.normalize();
+    // On concave bones the centre ray can miss the recorded face and land
+    // on the far wall. Recover a direct mark on its original part instead.
+    if (loc.depth === part.info.layer && !part.info.generic) {
+      const triangle = new THREE.Triangle(), q = new THREE.Vector3();
+      const point = new THREE.Vector3(), normal = new THREE.Vector3();
+      let best = Infinity;
+      for (const mesh of part.meshes) {
+        const { index, attributes: {position} } = mesh.geometry;
+        const corners = [triangle.a,triangle.b,triangle.c];
+        for (let i=0;i<(index?.count ?? position.count);i+=3) {
+          for (let j=0;j<3;j++) corners[j].fromBufferAttribute(position,index?.getX(i+j) ?? i+j).applyMatrix4(mesh.matrixWorld);
+          triangle.closestPointToPoint(p,q);
+          const d = q.distanceToSquared(p);
+          if (d < best) { best = d; point.copy(q); triangle.getNormal(normal); }
+        }
+      }
+      if (best < 0.003 ** 2 && normal.lengthSq()) return {point,normal};
+    }
     const surface = m.layers.get(loc.depth) ?? part.meshes;
     const rc = new THREE.Raycaster(p.clone().addScaledVector(out, 0.5), out.clone().negate(), 0, 1.5);
     const hits = rc.intersectObjects(surface, false);
@@ -320,7 +328,7 @@ export class Viewer {
       for (const mk of this.markers) this.scene.remove(mk.mesh);
       const savedMarkers = this.markers.splice(0), savedPicks = this.picks.splice(0), savedLinks = this.links; this.links = [];
       for (const l of savedLinks) this.scene.remove(l);
-      this.visible = new Set<Depth>(["skin"]); this.applyLayersQuiet();
+      this.visible = new Set<Depth>(["skin"]); this.applyLayersQuiet(); this.surface.uniforms.layered.value = this.visible.size > 1;
       this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h; this.camera.setViewOffset(w, h, 0, 0, w, h); this.camera.updateProjectionMatrix();
       this.frameInsets = { top: 0, bottom: 0 };
@@ -343,7 +351,7 @@ export class Viewer {
       for (const l of savedLinks) this.scene.add(l);
       return url;
     } finally {
-      this.visible = keepVis; this.applyLayersQuiet();
+      this.visible = keepVis; this.applyLayersQuiet(); this.surface.uniforms.layered.value = this.visible.size > 1;
       this.renderer.setPixelRatio(keepPr); this.renderer.setSize(keepSize.x, keepSize.y, false);
       this.frameInsets = keepInsets; this.resize();
       this.camera.position.copy(keepPos); this.controls.target.copy(keepTarget); this.controls.update();
@@ -372,6 +380,9 @@ export class Viewer {
       this.dirty = true;
     }
     if (this.controls.update()) this.dirty = true;
+    const u = this.surface.uniforms.sweep;
+    const phase = this.reducedMotion ? 1 : THREE.MathUtils.clamp((now-this.sweepStart)/1450,0,1);
+    if (u.value !== phase) { u.value = phase; this.dirty = true; }
     let animating = false;
     const H = this.canvas.clientHeight || 1;
     for (const m of this.markers) animating = m.update(now, this.camera, H, this.reducedMotion) || animating;

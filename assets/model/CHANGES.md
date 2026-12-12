@@ -32,3 +32,19 @@ Export done 2026-10-14 with `assets/model/export_zanatomy.py` (command in its do
   transforms), so `local` is relative to an axis-aligned box.
 - Units / origin: metres, feet at y = 0 (min y 0.002), height 1.711 m, facing +Z, patient's left = +X. Z-Anatomy is Z-up, facing -Y,
   left at +X; the glTF Y-up conversion alone gives the app's convention, so nothing is rotated. Checked by app/test/model.test.ts.
+
+## Browser rendering revision
+
+The checked-in Z-Anatomy GLB remains the source. During production builds,
+`app/scripts/surface.mjs` welds only byte-identical positions on the synthetic
+skin (179,668 exported vertices to 30,018), recomputes normals and smooths
+the normal field over one ring. No vertex displacement, triangle removal,
+reorientation, new anatomical structures or coordinate migration.
+`pack-model.mjs` applies EXT_meshopt_compression after that change, checks
+each decoded view against its input and replaces only the dist GLB. The
+derived GLB and renders retain CC BY-SA 4.0 attribution (see ATTRIBUTION.md).
+The runtime batches the original muscle and bone surfaces separately.
+Part IDs, sides and frames still come from the source nodes.
+
+Spanish labels are a partial, original translation of the English names in
+labels.json. This does not change the UI locale switch.

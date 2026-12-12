@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import { durationMin } from "../../core/export/export.mjs";
 import { t, getLocale, setLocale, onLocale, type Locale } from "./i18n";
 import { loadBody } from "./body/model";
-import type { Depth } from "./body/naming";
+import { displayPart, type Depth } from "./body/naming";
 import { Viewer, type Pick, type ViewPreset } from "./viewer/viewer";
 import { MODEL } from "./config";
 import { $, h, tx, btn, chip, setPressed, slider, refreshText, isOn } from "./dom";
@@ -43,9 +43,23 @@ const footer = h("footer", { class: "foot-note" }, tx("footer.record_only", "p")
 const placeholderTag = h("span", { class: "tag", hidden: "" }, tx("model.placeholder"));
 header.querySelector(".brand")!.append(placeholderTag);
 const dock = h("div", { class: "dock" }, hint, panel, footer, tabs);
-app.append(canvas, header, status, viewDock, dock);
+const finishes = h("div", {class:"finishes",role:"group","data-t-aria":"surface.title"});
+const halo = h("div", {class:"halo","aria-hidden":"true"});
+const progress = h("progress", {"data-t-aria":"model.loading"}) as HTMLProgressElement;
+status.append(progress);
+app.append(halo, canvas, header, status, finishes, viewDock, dock);
 
 const viewer = new Viewer(canvas);
+
+for (const [i, name] of ["tide","lines","pearl"].entries()) {
+  const b = h("button", {type:"button","data-finish":name,"data-t-aria":"surface."+name,
+    "aria-pressed":String(i===0)});
+  b.addEventListener("click", () => {
+    for (const el of finishes.children) el.setAttribute("aria-pressed",String(el===b));
+    viewer.setFinish(i);
+  });
+  finishes.append(b);
+}
 
 // ---------- language ----------
 function paintLang() { langBtn.textContent = getLocale() === "zh" ? t("lang.en") : t("lang.zh"); }
@@ -72,18 +86,23 @@ function measure() {
   const wide = window.innerWidth >= 760;
   const top = header.getBoundingClientRect().bottom + 4, hintTop = hint.getBoundingClientRect().top;
   viewer.setInsets(top, wide ? 56 : H - hintTop + 6);
+  const centre = wide ? H/2 : (top+hintTop)/2;
+  halo.style.top = finishes.style.top = centre+"px";
+  halo.style.height = Math.max(0,(wide ? H-120 : hintTop-top)*.85)+"px";
+  finishes.hidden = !wide && hintTop-top < 180;
   // the view presets float in the free area, never over the panel
   viewDock.style.top = wide ? "50%" : `${Math.round((top + hintTop) / 2)}px`;
 }
 // Watch the whole dock, not just the panel: the footer wraps to more lines in some languages, which moves the hint
 // without resizing the panel, and the body must still re-frame above it.
 const insetsWatch = new ResizeObserver(measure);
+insetsWatch.observe(header);
 insetsWatch.observe(panel);
 insetsWatch.observe(dock);
 window.addEventListener("resize", measure);
 
 // ---------- records on the body ----------
-const partLabel = (id: string) => viewer.model?.labels[id]?.[getLocale()] ?? id.replaceAll("_", " ");
+const partLabel = (id: string) => displayPart(viewer.model?.labels, id, getLocale());
 const marksKey = (ms: Mark[]) => JSON.stringify(ms.map((m) => [m.location.part_id, m.location.side, m.location.depth, m.location.local, m.shape, m.radius ?? 0, m.to?.part_id ?? ""]));
 let shownKey = marksKey([]);
 let pendingTo = false; // next tap sets where the last mark goes
@@ -249,7 +268,11 @@ tabs.append(...tabBtns);
 
 // ---------- load ----------
 const t0 = performance.now();
-Promise.all([loadBody(MODEL.url, MODEL.parts), state.load()]).then(([model]) => {
+Promise.all([loadBody(MODEL.url, MODEL.parts, ev => {
+  if (ev.lengthComputable && ev.total > 0 && ev.loaded < ev.total) {
+    progress.value = ev.loaded/ev.total;
+  } else progress.removeAttribute("value");
+}), state.load()]).then(([model]) => {
   viewer.setModel(model);
   state.modelVersion = model.modelVersion;
   buildChips();
@@ -279,6 +302,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 if (new URLSearchParams(location.search).has("e2e")) {
   (window as any).__bodymap = {
     viewer, state,
+    drawCalls: () => viewer.renderer.info.render.calls,
     screenOf: (x: number, y: number, z: number) => viewer.project(new Vector3(x, y, z)),
     faceAzimuth: (r: number) => viewer.faceAzimuth(r),
     picks: () => viewer.picks.map((p) => {

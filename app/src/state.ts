@@ -67,7 +67,11 @@ class State {
   }
   async importRecords(rs: Rec[]): Promise<{ added: number; skipped: number }> {
     const have = new Set(this.all.map((r) => r.id));
-    const fresh = rs.filter((r) => !have.has(r.id));
+    const fresh = rs.filter(r => {
+      if (have.has(r.id)) return false;
+      have.add(r.id);
+      return true;
+    });
     if (fresh.length) { await store.putMany(fresh); this.all.push(...fresh); this.emit(); }
     return { added: fresh.length, skipped: rs.length - fresh.length };
   }

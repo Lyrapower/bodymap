@@ -4506,7 +4506,8 @@
   },
   "frontalis": {
    "zh": "额肌",
-   "en": "Frontalis"
+   "en": "Frontalis",
+   "es": "Frontal"
   },
   "occipitalis": {
    "zh": "枕肌",
@@ -4526,11 +4527,13 @@
   },
   "orbicularis_oculi": {
    "zh": "眼轮匝肌",
-   "en": "Orbicularis oculi"
+   "en": "Orbicularis oculi",
+   "es": "Orbicular del ojo"
   },
   "orbicularis_oris": {
    "zh": "口轮匝肌",
-   "en": "Orbicularis oris"
+   "en": "Orbicularis oris",
+   "es": "Orbicular de la boca"
   },
   "zygomaticus_major": {
    "zh": "颧大肌",
@@ -4586,7 +4589,8 @@
   },
   "masseter": {
    "zh": "咬肌",
-   "en": "Masseter"
+   "en": "Masseter",
+   "es": "Masetero"
   },
   "medial_pterygoid": {
    "zh": "翼内肌",
@@ -4602,7 +4606,8 @@
   },
   "temporalis": {
    "zh": "颞肌",
-   "en": "Temporalis"
+   "en": "Temporalis",
+   "es": "Temporal"
   },
   "hyoglossus": {
    "zh": "舌骨舌肌",
@@ -4626,7 +4631,8 @@
   },
   "sternocleidomastoid": {
    "zh": "胸锁乳突肌",
-   "en": "Sternocleidomastoid"
+   "en": "Sternocleidomastoid",
+   "es": "Esternocleidomastoideo"
   },
   "intermediate_tendon_of_digastric": {
    "zh": "二腹肌中间腱",
@@ -4862,7 +4868,8 @@
   },
   "trapezius": {
    "zh": "斜方肌",
-   "en": "Trapezius"
+   "en": "Trapezius",
+   "es": "Trapecio"
   },
   "dorsal_parts_of_lateral_intertransversarii_lumborum": {
    "zh": "腰外侧横突间肌背侧部",
@@ -4878,15 +4885,18 @@
   },
   "rhomboid_major": {
    "zh": "大菱形肌",
-   "en": "Rhomboid major"
+   "en": "Rhomboid major",
+   "es": "Romboides mayor"
   },
   "rhomboid_minor": {
    "zh": "小菱形肌",
-   "en": "Rhomboid minor"
+   "en": "Rhomboid minor",
+   "es": "Romboides menor"
   },
   "latissimus_dorsi": {
    "zh": "背阔肌",
-   "en": "Latissimus dorsi"
+   "en": "Latissimus dorsi",
+   "es": "Dorsal ancho"
   },
   "serratus_posterior_inferior": {
    "zh": "下后锯肌",
@@ -4898,7 +4908,8 @@
   },
   "pectoralis_major": {
    "zh": "胸大肌",
-   "en": "Pectoralis major"
+   "en": "Pectoralis major",
+   "es": "Pectoral mayor"
   },
   "levatores_longi_costarum": {
    "zh": "肋长提肌",
@@ -4910,7 +4921,8 @@
   },
   "pectoralis_minor": {
    "zh": "胸小肌",
-   "en": "Pectoralis minor"
+   "en": "Pectoralis minor",
+   "es": "Pectoral menor"
   },
   "external_intercostal": {
    "zh": "肋间外肌",
@@ -4922,7 +4934,8 @@
   },
   "serratus_anterior": {
    "zh": "前锯肌",
-   "en": "Serratus anterior"
+   "en": "Serratus anterior",
+   "es": "Serrato anterior"
   },
   "innermost_intercostal": {
    "zh": "肋间最内肌",
@@ -4946,7 +4959,8 @@
   },
   "rectus_abdominis": {
    "zh": "腹直肌",
-   "en": "Rectus abdominis"
+   "en": "Rectus abdominis",
+   "es": "Recto del abdomen"
   },
   "inguinal_ligament": {
    "zh": "腹股沟韧带",
@@ -5002,7 +5016,8 @@
   },
   "deltoid": {
    "zh": "三角肌",
-   "en": "Deltoid"
+   "en": "Deltoid",
+   "es": "Deltoides"
   },
   "subscapularis": {
    "zh": "肩胛下肌",
@@ -5010,7 +5025,8 @@
   },
   "supraspinatus": {
    "zh": "冈上肌",
-   "en": "Supraspinatus"
+   "en": "Supraspinatus",
+   "es": "Supraespinoso"
   },
   "teres_minor": {
    "zh": "小圆肌",
@@ -5018,7 +5034,8 @@
   },
   "infraspinatus": {
    "zh": "冈下肌",
-   "en": "Infraspinatus"
+   "en": "Infraspinatus",
+   "es": "Infraespinoso"
   },
   "teres_major": {
    "zh": "大圆肌",
@@ -5026,7 +5043,8 @@
   },
   "biceps_brachii": {
    "zh": "肱二头肌",
-   "en": "Biceps brachii"
+   "en": "Biceps brachii",
+   "es": "Bíceps braquial"
   },
   "brachialis": {
    "zh": "肱肌",
@@ -5038,7 +5056,8 @@
   },
   "triceps_brachii": {
    "zh": "肱三头肌",
-   "en": "Triceps brachii"
+   "en": "Triceps brachii",
+   "es": "Tríceps braquial"
   },
   "pronator_teres": {
    "zh": "旋前圆肌",
@@ -5146,7 +5165,8 @@
   },
   "hand": {
    "zh": "手",
-   "en": "Hand"
+   "en": "Hand",
+   "es": "Mano"
   },
   "palmar_interossei": {
    "zh": "骨间掌侧肌",
@@ -5174,7 +5194,8 @@
   },
   "wrist": {
    "zh": "腕",
-   "en": "Wrist"
+   "en": "Wrist",
+   "es": "Muñeca"
   },
   "superficial_transverse_metacarpal_ligament": {
    "zh": "掌浅横韧带",
@@ -5194,11 +5215,13 @@
   },
   "gluteus_medius": {
    "zh": "臀中肌",
-   "en": "Gluteus medius"
+   "en": "Gluteus medius",
+   "es": "Glúteo medio"
   },
   "gluteus_maximus": {
    "zh": "臀大肌",
-   "en": "Gluteus maximus"
+   "en": "Gluteus maximus",
+   "es": "Glúteo mayor"
   },
   "gluteus_minimus": {
    "zh": "臀小肌",
@@ -5238,7 +5261,8 @@
   },
   "rectus_femoris": {
    "zh": "股直肌",
-   "en": "Rectus femoris"
+   "en": "Rectus femoris",
+   "es": "Recto femoral"
   },
   "vastus_lateralis": {
    "zh": "股外侧肌",
@@ -5302,7 +5326,8 @@
   },
   "tibialis_anterior": {
    "zh": "胫骨前肌",
-   "en": "Tibialis anterior"
+   "en": "Tibialis anterior",
+   "es": "Tibial anterior"
   },
   "fibularis_tertius": {
    "zh": "第三腓骨肌",
@@ -5330,7 +5355,8 @@
   },
   "soleus": {
    "zh": "比目鱼肌",
-   "en": "Soleus"
+   "en": "Soleus",
+   "es": "Sóleo"
   },
   "plantaris": {
    "zh": "跖肌",
@@ -5370,7 +5396,8 @@
   },
   "foot": {
    "zh": "脚",
-   "en": "Foot"
+   "en": "Foot",
+   "es": "Pie"
   },
   "abductor_hallucis": {
    "zh": "𧿹展肌",
@@ -5434,7 +5461,8 @@
   },
   "ankle": {
    "zh": "踝",
-   "en": "Ankle"
+   "en": "Ankle",
+   "es": "Tobillo"
   },
   "superior_fibular_retinaculum": {
    "zh": "腓骨肌上支持带",
@@ -5546,7 +5574,8 @@
   },
   "tibia": {
    "zh": "胫骨",
-   "en": "Tibia"
+   "en": "Tibia",
+   "es": "Tibia"
   },
   "anserine_bursa": {
    "zh": "鹅足囊",
@@ -5674,7 +5703,8 @@
   },
   "mandible": {
    "zh": "下颌骨",
-   "en": "Mandible"
+   "en": "Mandible",
+   "es": "Mandíbula"
   },
   "hyoid": {
    "zh": "舌骨",
@@ -5922,7 +5952,8 @@
   },
   "sternum": {
    "zh": "胸骨",
-   "en": "Sternum"
+   "en": "Sternum",
+   "es": "Esternón"
   },
   "xiphoid_process": {
    "zh": "剑突",
@@ -5970,15 +6001,18 @@
   },
   "clavicle": {
    "zh": "锁骨",
-   "en": "Clavicle"
+   "en": "Clavicle",
+   "es": "Clavícula"
   },
   "humerus": {
    "zh": "肱骨",
-   "en": "Humerus"
+   "en": "Humerus",
+   "es": "Húmero"
   },
   "patella": {
    "zh": "髌骨",
-   "en": "Patella"
+   "en": "Patella",
+   "es": "Rótula"
   },
   "talus": {
    "zh": "距骨",
@@ -5986,7 +6020,8 @@
   },
   "calcaneus": {
    "zh": "跟骨",
-   "en": "Calcaneus"
+   "en": "Calcaneus",
+   "es": "Calcáneo"
   },
   "navicular": {
    "zh": "足舟骨",
@@ -6086,31 +6121,38 @@
   },
   "scapula": {
    "zh": "肩胛骨",
-   "en": "Scapula"
+   "en": "Scapula",
+   "es": "Escápula"
   },
   "radius": {
    "zh": "桡骨",
-   "en": "Radius"
+   "en": "Radius",
+   "es": "Radio"
   },
   "ulna": {
    "zh": "尺骨",
-   "en": "Ulna"
+   "en": "Ulna",
+   "es": "Cúbito"
   },
   "femur": {
    "zh": "股骨",
-   "en": "Femur"
+   "en": "Femur",
+   "es": "Fémur"
   },
   "hip": {
    "zh": "髋",
-   "en": "Hip"
+   "en": "Hip",
+   "es": "Cadera"
   },
   "fibula": {
    "zh": "腓骨",
-   "en": "Fibula"
+   "en": "Fibula",
+   "es": "Peroné"
   },
   "sacrum": {
    "zh": "骶骨",
-   "en": "Sacrum"
+   "en": "Sacrum",
+   "es": "Sacro"
   },
   "vomer": {
    "zh": "犁骨",
@@ -6130,7 +6172,8 @@
   },
   "skin": {
    "zh": "皮肤",
-   "en": "Skin"
+   "en": "Skin",
+   "es": "Piel"
   }
  }
 }

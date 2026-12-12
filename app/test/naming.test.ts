@@ -47,3 +47,11 @@ describe("envelope parts (fascia, bursae, sheaths, retinacula)", () => {
     ("%s -> %s", (n, env) => expect(resolvePartInfo(n, "muscle", null).envelope).toBe(env));
   it("parts.json flag wins", () => expect(resolvePartInfo("X", "muscle", { model_version: "t", labels: {}, nodes: { X: { part_id: "x", side: "left", envelope: true } } }).envelope).toBe(true));
 });
+
+import { displayPart } from "../src/body/naming";
+it("uses a localized part, then English, then the readable id",()=>{
+  const names = {deltoid:{en:"Deltoid",zh:"三角肌",es:"Deltoides"}};
+  expect(displayPart(names,"deltoid","es")).toBe("Deltoides");
+  expect(displayPart(names,"deltoid","fr")).toBe("Deltoid");
+  expect(displayPart(names,"new_part","es")).toBe("new part");
+});

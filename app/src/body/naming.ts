@@ -7,7 +7,7 @@ export interface PartInfo { part_id: string; side: Side; layer: Depth | null; ge
 export interface PartsFile {
   model_version: string;
   nodes: Record<string, { part_id: string; side: Side; layer?: Depth; generic?: boolean; envelope?: boolean }>;
-  labels: Record<string, { zh: string; en: string }>;
+  labels: Record<string, { zh: string; en: string; [lang: string]: string }>;
 }
 
 const LAYER_ALIASES: Record<string, Depth> = {
@@ -59,4 +59,10 @@ export function resolvePartInfo(nodeName: string, layerHint: Depth | null, parts
   }
   const p = parseNodeName(nodeName);
   return { ...p, layer: layerHint, generic: GENERIC_PARTS.has(p.part_id), envelope: ENVELOPE_RE.test(p.part_id) };
+}
+
+
+export function displayPart(labels: PartsFile["labels"] | undefined, id: string, lang: string): string {
+  const names = labels?.[id];
+  return names?.[lang]?.trim() || names?.en || id.replaceAll("_", " ");
 }
