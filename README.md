@@ -95,7 +95,7 @@ Issues and pull requests are welcome; issues labelled [`good first issue`](https
 
 ## License
 
-Code: [AGPL-3.0](LICENSE). Body model: CC BY-SA 4.0, see [ATTRIBUTION.md](ATTRIBUTION.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) (DCO).
+Code: [AGPL-3.0](LICENSE) with additional terms under section 7, see [NOTICE.md](NOTICE.md). The names "RELAE" and "BodyMap" and the project's icon are not licensed for reuse: a modified version must use its own name and icon. Body model: CC BY-SA 4.0, see [ATTRIBUTION.md](ATTRIBUTION.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) (DCO).
 
 Built with Claude (Anthropic).
 
