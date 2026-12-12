@@ -62,7 +62,25 @@ status.append(progress);
 app.append(halo, canvas, header, status, finishes, compact, viewDock, dock);
 
 const viewer = new Viewer(canvas);
-flip.addEventListener("click", () => viewer.flip());
+const focusButton = h("button",{class:"focus-mark",type:"button"}) as HTMLButtonElement;
+function syncFocus(){
+  const depth=state.current?.marks?.at(-1)?.location.depth;
+  focusButton.disabled=!depth || !viewer.isVisible(depth);
+  focusButton.setAttribute("aria-pressed",String(viewer.isFocused));
+  focusButton.title=t("view.focusMark");
+  focusButton.setAttribute("aria-label",focusButton.title);
+  app.classList.toggle("zoomed",viewer.isFocused);
+}
+viewer.onFocusChange=syncFocus;
+function resetFocus(animate=true){
+  viewer.frameView("full",animate);
+  viewRow.querySelectorAll("button").forEach(x=>setPressed(x,x.dataset.view==="full"));
+}
+focusButton.addEventListener("click",()=>viewer.isFocused ? resetFocus() : viewer.focusLast());
+flip.addEventListener("click", () => {
+  if (viewer.isFocused) resetFocus(false);
+  viewer.flip();
+});
 
 for (const [i, name] of ["tide","lines","pearl"].entries()) {
   const b = h("button", {type:"button","data-finish":name,"data-t-aria":"surface."+name,
@@ -99,7 +117,11 @@ function measure() {
   const wide = window.innerWidth >= 760;
   const top = header.getBoundingClientRect().bottom + 4, hintTop = hint.getBoundingClientRect().top;
   const reserved = wide ? window.innerWidth - dock.getBoundingClientRect().left : 0;
-  viewer.setInsets(top, wide ? 56 : H - hintTop + 6, reserved);
+  const bottom = wide ? 56 : H - hintTop + 6;
+  viewer.setInsets(top, bottom, reserved);
+  canvas.style.setProperty("--stage-top",top+"px");
+  canvas.style.setProperty("--stage-bottom",bottom+"px");
+  canvas.style.setProperty("--stage-right",reserved+"px");
   halo.style.left = (window.innerWidth-reserved)/2+"px";
   viewDock.classList.toggle("short", !wide && hintTop-top < 200);
   const centre = wide ? H/2 : (top+hintTop)/2;
@@ -189,13 +211,14 @@ function renderReadout() {
   if (!m) { readout.hidden = true; shapeRow.hidden = true; return; }
   const l = m.location;
   readout.hidden = false; shapeRow.hidden = false;
+  syncFocus();
   readout.dataset.partId = l.part_id; readout.dataset.side = l.side; readout.dataset.depth = l.depth; readout.dataset.view = l.view ?? "";
   const intensity = slider({ labelKey: "intensity", min: 0, max: 10, value: m.intensity, onInput: (v) => patchLastMark({ intensity: v ?? 5 }), name: "intensity" });
   const remove = h("button", { type: "button", class: "btn small quiet icon", "aria-label": t("mark.remove"), "data-t-aria": "mark.remove" }, "×");
   remove.addEventListener("click", async () => { const c = state.current!; const marks = c.marks!.slice(0, -1); pendingTo = false; shownKey = marksKey(marks); viewer.removeMark(viewer.markers.length - 1); await state.setMarks(c, marks); });
   readout.replaceChildren(
     h("div", { class: "where" },
-      h("span", { class: "dot", "aria-hidden": "true" }),
+      focusButton,
       h("strong", {}, partLabel(l.part_id)),
       h("span", { class: "meta" }, `${t("side." + l.side)} · ${t("depth." + l.depth)}`),
       h("code", { class: "coord", hidden: "" }, l.local.map((v) => v.toFixed(2)).join(" ")),
@@ -238,7 +261,7 @@ function buildChips() {
   layerRow.replaceChildren(...viewer.layers().map((l: Depth) => {
     const b = chip("depth." + l, viewer.isVisible(l), (b2) => {
       const want = !isOn(b2);
-      if (viewer.setLayer(l, want)) setPressed(b2, want);
+      if (viewer.setLayer(l, want)) {setPressed(b2, want);syncFocus();}
       else { b2.classList.remove("nudge"); void b2.offsetWidth; b2.classList.add("nudge"); }
     });
     b.dataset.layer = l;

@@ -60,7 +60,7 @@ export class Viewer {
     this.controls.minPolarAngle = 0.15; this.controls.maxPolarAngle = Math.PI - 0.15;
     this.controls.addEventListener("change", () => (this.dirty = true));
     // A touch on the body ends any re-framing animation: the person's turn wins over the panel's re-fit.
-    this.controls.addEventListener("start", () => { this.stopTap = !!this.turn; this.turn = null; this.tween = null; });
+    this.controls.addEventListener("start", () => { this.stopTap = !!this.turn || (!!this.focused && !!this.tween); this.turn = null; this.tween = null; });
     this.camera.position.set(0, 0.93, 5);
     this.controls.target.set(0, 0.93, 0);
     this.listenTaps();
@@ -96,21 +96,31 @@ export class Viewer {
   layers(): Depth[] { return LAYER_ORDER.filter((l) => this.model?.layers.has(l)); }
   isVisible(l: Depth) { return this.visible.has(l); }
   setLayer(l: Depth, on: boolean): boolean {
+    if (!this.model?.layers.has(l)) return false;
     if (!on && [...this.visible].filter((x) => this.model?.layers.has(x)).length <= 1) return false; // keep at least one layer
     on ? this.visible.add(l) : this.visible.delete(l);
     this.applyLayers();
+    if (this.focused && !this.visible.has(this.focused.location.depth)) this.frameView(this.preset);
     return true;
   }
-  private syncDepth() {
+  private fade: { from:number; to:number; start:number } | null = null;
+  private syncDepth(animate=false) {
     const layered = this.visible.size > 1;
-    this.surface.uniforms.layered.value = layered;
+    const u=this.surface.uniforms.reveal;
+    const target=Number(layered);
+    if (animate && !this.reducedMotion && this.visible.has("skin") && target!==u.value) {
+      this.fade={from:u.value,to:target,start:performance.now()};
+    } else {
+      this.fade=null;
+      u.value=target;
+    }
     this.surface.depthWrite = !layered;
   }
 
   private applyLayers() {
     if (!this.model) return;
     for (const [layer, meshes] of this.model.layers) for (const m of meshes) m.visible = this.visible.has(layer);
-    this.syncDepth();
+    this.syncDepth(true);
     // A mark lives on its layer: peel the skin and the skin marks go with it.
     this.markers.forEach((mk, i) => (mk.mesh.visible = this.visible.has(this.picks[i].location.depth)));
     this.dirty = true;
@@ -124,12 +134,37 @@ export class Viewer {
       right > this.frameInsets.right;
     this.frameInsets = { top, bottom, right }; this.resize();
     // The panel grows when a record opens; keep the whole preset in the free area instead of letting the feet slide under it.
-    if (changed && this.model) this.frameView(this.preset, !shrinking);
+    if (changed && this.model) {
+      if (this.focused) this.focusLast(!shrinking);
+      else this.frameView(this.preset, !shrinking);
+    }
+  }
+
+  private focused: Pick | null = null;
+  get isFocused() { return this.focused !== null; }
+  onFocusChange = () => {};
+
+  focusLast(animate=true) {
+    const mark = this.picks[this.picks.length-1];
+    if (!mark || !this.visible.has(mark.location.depth)) return;
+    this.turn=null;
+    const free = Math.max(120,this.canvas.clientHeight-this.frameInsets.top-this.frameInsets.bottom);
+    const width = Math.max(120,this.canvas.clientWidth-this.frameInsets.right-118);
+    // Fit a 32 cm neighbourhood, independent of how far the form has expanded.
+    const distance = .16*this.canvas.clientHeight /
+      (Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))*Math.min(free,width));
+    const dir=this.camera.position.clone().sub(this.controls.target).normalize();
+    if (dir.dot(mark.normal)<.32) dir.copy(mark.normal);
+    const target=mark.point.clone();
+    this.focused=mark;
+    this.onFocusChange();
+    this.travel(target.clone().addScaledVector(dir,distance),target,animate);
   }
 
   frameView(preset: ViewPreset, animate = true) {
     this.turn = null;
     this.preset = preset;
+    if (this.focused) {this.focused=null;this.onFocusChange();}
     const { cy, h, w } = PRESETS[preset];
     const H = this.canvas.clientHeight || 1, W = this.canvas.clientWidth || 1;
     const free = Math.max(0.1, (H - this.frameInsets.top - this.frameInsets.bottom) / H);
@@ -150,6 +185,10 @@ export class Viewer {
     // Zoom-out limit follows the framing, so a short screen can always fit the whole body.
     this.controls.maxDistance = Math.max(7, dist * 1.3);
     const to = tTo.clone().addScaledVector(dir, dist);
+    this.travel(to,tTo,animate);
+  }
+
+  private travel(to:THREE.Vector3,tTo:THREE.Vector3,animate:boolean) {
     if (!animate || this.reducedMotion) {
       this.tween = null; this.camera.position.copy(to); this.controls.target.copy(tTo); this.controls.update(); this.dirty = true; return;
     }
@@ -318,6 +357,7 @@ export class Viewer {
 
   addMark(pick: Pick, intensity = 5, notify = true) {
     const mk = new Marker(pick.point, pick.normal, intensity);
+    if (this.focused) this.frameView(this.preset);
     this.markers.push(mk); this.picks.push(pick);
     this.scene.add(mk.mesh);
     this.dirty = true;
@@ -327,6 +367,7 @@ export class Viewer {
   removeMark(i: number) {
     const mk = this.markers[i]; if (!mk) return;
     this.scene.remove(mk.mesh); mk.dispose();
+    if (this.focused === this.picks[i]) this.frameView(this.preset);
     this.markers.splice(i, 1); this.picks.splice(i, 1);
     this.dirty = true;
   }
@@ -360,12 +401,16 @@ export class Viewer {
   }
   /** Render the body with the given marks from an azimuth (0 = front, PI = back) to a PNG data URL. The on-screen state is restored after. */
   snapshot(marks: Mark[], azimuth: number, w = 600, h = 900): string {
-    const keepPos = this.camera.position.clone(), keepTarget = this.controls.target.clone(), keepMarks = this.picks.map((p, i) => ({ ...p, _m: this.markers[i] }));
+    const keepPos = this.camera.position.clone(), keepTarget = this.controls.target.clone();
+    const previous = {focused:this.focused,turn:this.turn,tween:this.tween,fade:this.fade,preset:this.preset};
+    const reveal=this.surface.uniforms.reveal.value;
+    this.focused=null;
     const keepVis = new Set(this.visible), keepSize = new THREE.Vector2(); this.renderer.getSize(keepSize);
     const keepInsets = this.frameInsets, keepPr = this.renderer.getPixelRatio();
+    const savedMarkers = this.markers.splice(0), savedPicks = this.picks.splice(0), savedLinks = this.links;
+    this.links = [];
     try {
-      for (const mk of this.markers) this.scene.remove(mk.mesh);
-      const savedMarkers = this.markers.splice(0), savedPicks = this.picks.splice(0), savedLinks = this.links; this.links = [];
+      for (const mk of savedMarkers) this.scene.remove(mk.mesh);
       for (const l of savedLinks) this.scene.remove(l);
       this.visible = new Set<Depth>(["skin"]); this.applyLayersQuiet(); this.syncDepth();
       this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false);
@@ -382,24 +427,26 @@ export class Viewer {
         if (m.to) { const t = this.locationToWorld({ ...m.to, depth: "skin" }); if (t) this.addLink(wld.point, t.point, wld.normal, t.normal); }
       }
       this.renderer.render(this.scene, this.camera);
-      const url = this.renderer.domElement.toDataURL("image/png");
+      return this.renderer.domElement.toDataURL("image/png");
+    } finally {
       for (const mk of this.markers) { this.scene.remove(mk.mesh); mk.dispose(); }
       this.markers.length = 0; this.clearLinks();
       this.markers.push(...savedMarkers); this.picks.push(...savedPicks); this.links = savedLinks;
       for (const mk of savedMarkers) this.scene.add(mk.mesh);
       for (const l of savedLinks) this.scene.add(l);
-      return url;
-    } finally {
+
       this.visible = keepVis; this.applyLayersQuiet(); this.syncDepth();
       this.renderer.setPixelRatio(keepPr); this.renderer.setSize(keepSize.x, keepSize.y, false);
       this.frameInsets = keepInsets; this.resize();
       this.camera.position.copy(keepPos); this.controls.target.copy(keepTarget); this.controls.update();
-      void keepMarks; this.dirty = true;
+      Object.assign(this,previous);
+      this.surface.uniforms.reveal.value=reveal;
+      this.dirty = true;
     }
   }
   private applyLayersQuiet() { if (!this.model) return; for (const [layer, meshes] of this.model.layers) for (const m of meshes) m.visible = this.visible.has(layer); }
 
-  setReducedMotion(on: boolean) { this.reducedMotion = on; if (on) { this.tween = null; if (this.turn) this.faceAzimuth(this.turn.end); } this.dirty = true; }
+  setReducedMotion(on: boolean) { this.reducedMotion = on; if (on) { if (this.tween) this.travel(this.tween.to,this.tween.tTo,false); if (this.turn) this.faceAzimuth(this.turn.end); } this.dirty = true; }
 
   // Project a world point to canvas CSS pixels (for tests and overlays).
   project(p: THREE.Vector3) {
@@ -421,14 +468,25 @@ export class Viewer {
       this.dirty = true;
     }
     if (this.tween) {
-      const k = Math.min(1, (now - this.tween.t0) / this.tween.ms);
+      const k = THREE.MathUtils.clamp((now - this.tween.t0) / this.tween.ms,0,1);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      this.camera.position.lerpVectors(this.tween.from, this.tween.to, e);
+      const start=this.tween.from.clone().sub(this.tween.tFrom);
+      const end=this.tween.to.clone().sub(this.tween.tTo);
+      const radius=THREE.MathUtils.lerp(start.length(),end.length(),e);
+      const rotation=new THREE.Quaternion().setFromUnitVectors(start.normalize(),end.normalize());
+      const q=new THREE.Quaternion().slerp(rotation,e);
       this.controls.target.lerpVectors(this.tween.tFrom, this.tween.tTo, e);
+      this.camera.position.copy(start).applyQuaternion(q).multiplyScalar(radius).add(this.controls.target);
       if (k >= 1) this.tween = null;
       this.dirty = true;
     }
     if (this.controls.update()) this.dirty = true;
+    if (this.fade) {
+      const k=this.reducedMotion ? 1 : THREE.MathUtils.smootherstep(now-this.fade.start,0,360);
+      this.surface.uniforms.reveal.value=THREE.MathUtils.lerp(this.fade.from,this.fade.to,k);
+      if (k>=1) this.fade=null;
+      this.dirty=true;
+    }
     const u = this.surface.uniforms.sweep;
     const phase = this.reducedMotion ? 1 : THREE.MathUtils.clamp((now-this.sweepStart)/1450,0,1);
     if (u.value !== phase) { u.value = phase; this.dirty = true; }

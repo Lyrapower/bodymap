@@ -24,7 +24,8 @@ export function batch(meshes: T.Mesh[], owners: Map<T.Mesh, Part>, root: T.Objec
     count += g.index?.count ?? g.attributes.position.count;
   }
   const pos = new T.BufferAttribute(new Float32Array(vertices*3),3);
-  const norm = new T.BufferAttribute(new Float32Array(vertices*3),3);
+  // Unit normals only. Keep positions and all original part frames at full precision.
+  const norm = new T.BufferAttribute(new Int16Array(vertices*3),3,true);
   const idx = new Uint32Array(count);
   const inverse = root.matrixWorld.clone().invert();
   let base = 0, offset = 0;

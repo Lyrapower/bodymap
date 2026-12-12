@@ -5,7 +5,7 @@ import { ShaderMaterial } from "three";
 export function skinMaterial() {
   return new ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: {finish:{value:0}, sweep:{value:1}, layered:{value:false}},
+    uniforms: {finish:{value:0}, sweep:{value:1}, reveal:{value:0}},
     vertexShader: `
       varying vec3 N, V, P;
       void main(){
@@ -18,7 +18,7 @@ export function skinMaterial() {
     fragmentShader: `
       varying vec3 N, V, P;
       uniform float finish, sweep;
-      uniform bool layered;
+      uniform float reveal;
       void main(){
         vec3 n=normalize(N), eye=normalize(V);
         float facing=max(dot(n,eye),0.);
@@ -45,7 +45,10 @@ export function skinMaterial() {
           c=mix(vec3(.075,.14,.29),vec3(.26,.55,.69),diffuse);
           c+=vec3(.18,.23,.26)*sky+vec3(.13,.20,.19)*strip;
           c+=vec3(.38,.22,.46)*fill+vec3(.17,.15,.13)*sheen;
-          c+=mix(vec3(.38,.65,.8),ice,sky)*(.74*rim);
+          c+=mix(vec3(.38,.65,.8),ice,sky)*(.67*rim);
+          // Roll off specular highlights without clipping the collar and fingers.
+          vec3 excess=max(c-.78,vec3(0.));
+          c=min(c,vec3(.78))+.22*(1.-exp(-excess/.22));
         }else if(finish<1.5){
           c=mix(vec3(.035,.065,.24),vec3(.42,.35,.93),diffuse);
           c+=ice*(.75*rim+.54*contour+.15*edge);
@@ -55,7 +58,10 @@ export function skinMaterial() {
           c+=vec3(.34,.39,.54)*edge+.25*gloss+.28*rim;
         }
         c+=wave*ice*.23;
-        if(layered) alpha=.13+.62*rim;
+        // Preserve a narrow silhouette while opening the centre to deeper layers.
+        float veil=.21+.55*rim+.06*gloss;
+        c=mix(c,c*.74+ice*.21,reveal);
+        alpha=mix(alpha,veil,reveal);
         gl_FragColor=vec4(c,alpha);
       }`
   });

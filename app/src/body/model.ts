@@ -1,3 +1,4 @@
+import { refineSkin } from "./refine";
 // Loads a body .glb and indexes it by part. Works the same for the placeholder and the Z-Anatomy export:
 // top-level groups name the layer (skin / muscle / bone / deep), each glTF node is one part,
 // parts.json maps original node names to part_id / side / layer and gives zh / en labels.
@@ -82,6 +83,11 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
     const l = p.info.layer as Depth;
     if (!layers.has(l)) layers.set(l, []);
     layers.get(l)!.push(...p.meshes);
+  }
+  // The original boxes above are the persistence contract. Only replace the live skin.
+  const skin = layers.get("skin");
+  if (skin?.length === 1 && partOfMesh.get(skin[0])?.info.generic) {
+    skin[0].geometry = refineSkin(skin[0].geometry);
   }
   const ranges = new Map<THREE.Object3D, Span[]>();
   for (const [layer, source] of layers) {

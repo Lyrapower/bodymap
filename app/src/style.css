@@ -395,3 +395,25 @@ textarea.field { resize: vertical; min-height: 56px; }
 @media(min-width:760px) and (max-aspect-ratio: 6/5) {
   .halo::before,.halo::after { display:none; }
 }
+.where .focus-mark {
+  grid-row:1/3; width:44px; height:44px; margin-inline:-5px -2px;
+  align-self:center; display:grid; place-items:center;
+  color:#aaf8ee; background:transparent; border:0; border-radius:50%; cursor:pointer;
+}
+.focus-mark::before,.focus-mark::after { content:""; grid-area:1/1; border-radius:50%; }
+.focus-mark::before { width:20px; height:20px; border:1.5px solid currentColor; box-shadow:0 0 0 4px #9dfff210; }
+.focus-mark::after { width:7px; height:7px; background:currentColor; box-shadow:0 0 10px #9ff7ee; }
+.focus-mark[aria-pressed=true] { background:#89ebe1; color:#102941; }
+.focus-mark:disabled { opacity:.4; cursor:default; }
+.zoomed .halo::before,.zoomed .halo::after { display:none; }
+/* Keep enlarged geometry out of both the header and record controls.
+   Clipping also excludes hidden portions from pointer hit testing. */
+#scene {
+  clip-path:inset(var(--stage-top,0px) var(--stage-right,0px) var(--stage-bottom,0px) 0);
+}
+.zoomed #scene {
+  mask-image:linear-gradient(to bottom,transparent var(--stage-top),
+    black calc(var(--stage-top) + 32px), black calc(100% - var(--stage-bottom) - 32px),
+    transparent calc(100% - var(--stage-bottom)));
+}
+.zoomed .finishes { background:#0c1f38b8; border-radius:25px; }

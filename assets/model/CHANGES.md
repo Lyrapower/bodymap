@@ -49,3 +49,9 @@ Part IDs, sides and frames still come from the source nodes.
 
 Spanish labels are a partial, original translation of the English names in
 labels.json. This does not change the UI locale switch.
+
+The viewer subdivides selected skin edges in memory over the hands, knees,
+upper chest, neck and head. Shared curved splits are constrained near thin
+triangles. Rendering and picking use the same refined skin. Original bounds
+remain the storage frame. Muscle and bone batch normals use signed normalized
+16-bit components. No source GLB or labels were replaced.
