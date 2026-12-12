@@ -1,5 +1,9 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 
+// Reuse the same vertex buffers for both levels. The original indices
+// reference the unchanged prefix of the refined buffers.
+export const motionSkin = new WeakMap<BufferGeometry,BufferGeometry>();
+
 // Only the packed RELAE skin has this topology and metre-scale frame.
 // Insert one point per shared edge. The midpoint is pulled towards the
 // endpoint tangent planes, capped to avoid rounding across finger gaps.
@@ -77,5 +81,41 @@ export function refineSkin(g: BufferGeometry, faceEnds?: Uint32Array): BufferGeo
   result.setAttribute("normal",new BufferAttribute(normals.slice(0,3*count),3));
   result.setIndex(new BufferAttribute(out.slice(0,cursor),1));
   result.computeBoundingBox(); result.computeBoundingSphere();
+  result.setAttribute("relief",relief(result));
+  const light = new BufferGeometry();
+  light.setAttribute("position",result.attributes.position);
+  light.setAttribute("relief",result.attributes.relief);
+  light.setAttribute("normal",result.attributes.normal);
+  light.setIndex(new BufferAttribute(new Uint16Array(ids),1));
+  light.boundingSphere=result.boundingSphere;
+  light.boundingBox=result.boundingBox;
+  motionSkin.set(result,light);
   return result;
+}
+
+// Signed change of the surface normal along connected edges. Smooth over
+// the mesh only, never across a gap (e.g. between two fingers).
+function relief(g:BufferGeometry){
+  const {position:p,normal:n}=g.attributes;
+  const ids=g.index!.array;
+  const sum=new Float32Array(p.count), degree=new Uint16Array(p.count);
+  const d=new Vector3(), a=new Vector3(), b=new Vector3();
+  for(let k=0;k<ids.length;k+=3) for(let j=0;j<3;j++){
+    const i=ids[k+j], l=ids[k+(j+1)%3];
+    d.subVectors(a.fromBufferAttribute(p,i),b.fromBufferAttribute(p,l)).normalize();
+    const response=d.dot(a.fromBufferAttribute(n,i).sub(b.fromBufferAttribute(n,l)));
+    const v=Math.min(.32,Math.max(-.32,response));
+    sum[i]+=v; sum[l]+=v; degree[i]++; degree[l]++;
+  }
+  const temp=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++)sum[i]/=degree[i]||1;
+  for(let pass=0;pass<3;pass++){
+    temp.fill(0);
+    for(let k=0;k<ids.length;k+=3)for(let j=0;j<3;j++){
+      const i=ids[k+j], l=ids[k+(j+1)%3];
+      temp[i]+=sum[l]; temp[l]+=sum[i];
+    }
+    for(let i=0;i<p.count;i++)sum[i]=.4*sum[i]+.6*temp[i]/(degree[i]||1);
+  }
+  return new BufferAttribute(Int8Array.from(sum,x=>Math.round(x*390)),1,true);
 }

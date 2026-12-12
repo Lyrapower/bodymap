@@ -55,3 +55,7 @@ upper chest, neck and head. Shared curved splits are constrained near thin
 triangles. Rendering and picking use the same refined skin. Original bounds
 remain the storage frame. Muscle and bone batch normals use signed normalized
 16-bit components. No source GLB or labels were replaced.
+
+The current viewer also computes a signed curvature shading attribute on
+connected edges. Wide moving views use the packed source triangles with
+shared refined attributes. Marks, exports and still frames stay full detail.

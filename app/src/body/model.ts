@@ -88,6 +88,8 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
   const skin = layers.get("skin");
   if (skin?.length === 1 && partOfMesh.get(skin[0])?.info.generic) {
     skin[0].geometry = refineSkin(skin[0].geometry);
+    const g=skin[0].geometry;
+    if(!g.hasAttribute("relief")) g.setAttribute("relief",new THREE.BufferAttribute(new Int8Array(g.attributes.position.count),1,true));
   }
   const ranges = new Map<THREE.Object3D, Span[]>();
   for (const [layer, source] of layers) {

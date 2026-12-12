@@ -8,7 +8,10 @@ export function skinMaterial() {
     uniforms: {finish:{value:0}, sweep:{value:1}, reveal:{value:0}},
     vertexShader: `
       varying vec3 N, V, P;
+      varying float curve;
+      attribute float relief;
       void main(){
+        curve=relief;
         vec4 mv = modelViewMatrix * vec4(position,1.);
         N = normalMatrix * normal;
         V = -mv.xyz;
@@ -17,6 +20,7 @@ export function skinMaterial() {
       }`,
     fragmentShader: `
       varying vec3 N, V, P;
+      varying float curve;
       uniform float finish, sweep;
       uniform float reveal;
       void main(){
@@ -42,9 +46,9 @@ export function skinMaterial() {
           float strip=exp(-16.*pow(abs(n.x+.57-.21*n.y),2.));
           float fill=smoothstep(.12,.96,n.x+.22*n.y);
           float sheen=pow(max(0.,dot(n,normalize(vec3(-.24,.52,.82)))),9.);
-          c=mix(vec3(.075,.14,.29),vec3(.26,.55,.69),diffuse);
-          c+=vec3(.18,.23,.26)*sky+vec3(.13,.20,.19)*strip;
-          c+=vec3(.38,.22,.46)*fill+vec3(.17,.15,.13)*sheen;
+          c=mix(vec3(.075,.14,.29),vec3(.29,.55,.67),diffuse);
+          c+=vec3(.18,.23,.26)*sky+vec3(.085,.13,.14)*strip;
+          c+=vec3(.32,.24,.39)*fill+vec3(.17,.15,.13)*sheen;
           c+=mix(vec3(.38,.65,.8),ice,sky)*(.67*rim);
           // Roll off specular highlights without clipping the collar and fingers.
           vec3 excess=max(c-.78,vec3(0.));
@@ -57,12 +61,46 @@ export function skinMaterial() {
           c=mix(vec3(.19,.22,.36),vec3(1.,.96,.87),smoothstep(.18,1.,diffuse));
           c+=vec3(.34,.39,.54)*edge+.25*gloss+.28*rim;
         }
+        // Let the shape shade itself in shallow folds. Taper at the silhouette.
+        c*=1.+(.08*max(curve,0.)+.46*min(curve,0.))*facing;
         c+=wave*ice*.23;
         // Preserve a narrow silhouette while opening the centre to deeper layers.
-        float veil=.21+.55*rim+.06*gloss;
+        float veil=.13+.56*rim+.06*gloss;
         c=mix(c,c*.74+ice*.21,reveal);
         alpha=mix(alpha,veil,reveal);
         gl_FragColor=vec4(c,alpha);
+      }`
+  });
+}
+
+// View-space studio lights. No invented fibre directions or diagnostic colouring.
+export function anatomyMaterial(layer:"muscle"|"bone") {
+  return new ShaderMaterial({
+    uniforms:{bone:{value:layer==="bone"?1:0}},
+    vertexShader:`
+      varying vec3 N,V;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        V=-p.xyz;
+        N=normalMatrix*normal;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec3 N,V;
+      uniform float bone;
+      void main(){
+        vec3 n=normalize(N), v=normalize(V);
+        vec3 light=normalize(vec3(-.48,.75,.66));
+        float key=smoothstep(-.72,.98,dot(n,light));
+        float rim=1.-clamp(dot(n,v),0.,1.);
+        float bounce=smoothstep(.05,1.,dot(n,normalize(vec3(.87,.14,.3))));
+        float silk=pow(max(0.,dot(n,normalize(light+v))),12.);
+        vec3 shade=mix(vec3(.19,.105,.21),vec3(.24,.29,.46),bone);
+        vec3 lit=mix(vec3(.89,.53,.49),vec3(.95,.9,.79),bone);
+        vec3 c=mix(shade,lit,key);
+        c+=vec3(.14,.08,.18)*bounce+vec3(.105,.139,.15)*silk;
+        c+=vec3(.21,.30,.38)*rim*rim;
+        gl_FragColor=vec4(c,1.);
       }`
   });
 }

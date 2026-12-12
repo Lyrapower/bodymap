@@ -19,11 +19,12 @@ const PRESETS: Record<ViewPreset, { cy: number; h: number; w: number }> = {
 const LAYER_ORDER: Depth[] = ["skin", "muscle", "bone", "deep"];
 const TAP_SLOP_PX = 8, TAP_MAX_MS = 550, UNDERLYING_MAX_M = 0.06, ENVELOPE_SKIP_M = 0.02;
 
-import { skinMaterial } from "./surface";
+import { motionSkin } from "../body/refine";
+import { anatomyMaterial, skinMaterial } from "./surface";
 const LAYER_MATERIAL: Record<Depth, () => THREE.Material> = {
   skin: skinMaterial,
-  muscle: () => new THREE.MeshStandardMaterial({ color: "#bf99a6", roughness: 0.78, metalness: 0 }),
-  bone: () => new THREE.MeshStandardMaterial({ color: "#e3edff", roughness: 0.62, metalness: 0 }),
+  muscle: () => anatomyMaterial("muscle"),
+  bone: () => anatomyMaterial("bone"),
   deep: () => new THREE.MeshStandardMaterial({ color: "#d9d3e6", roughness: 0.7, metalness: 0 }),
 };
 
@@ -456,7 +457,9 @@ export class Viewer {
   worldBox(part: Part) { return this.worldBoxes.get(part)!; }
 
   // ---------- frame ----------
+  private settling = false;
   private frame(now: number) {
+
     if (this.turn) {
       const { start, end, tilt, t0 } = this.turn;
       const k = THREE.MathUtils.smootherstep(now - t0, 0, 620);
@@ -480,7 +483,8 @@ export class Viewer {
       if (k >= 1) this.tween = null;
       this.dirty = true;
     }
-    if (this.controls.update()) this.dirty = true;
+    const changed=this.controls.update();
+    if (changed) this.dirty = true;
     if (this.fade) {
       const k=this.reducedMotion ? 1 : THREE.MathUtils.smootherstep(now-this.fade.start,0,360);
       this.surface.uniforms.reveal.value=THREE.MathUtils.lerp(this.fade.from,this.fade.to,k);
@@ -494,8 +498,23 @@ export class Viewer {
     const H = this.canvas.clientHeight || 1;
     for (const m of this.markers) animating = m.update(now, this.camera, H, this.reducedMotion) || animating;
     if (animating) this.dirty = true;
-    if (!this.dirty) return;
+    if (!this.dirty && !this.settling) return;
     this.dirty = false;
-    this.renderer.render(this.scene, this.camera);
+    // Coarser contours only at full-body distance during motion. Keep the
+    // original at rest, in close-ups, in exports and for all raycasts.
+    const skin=this.model?.layers.get("skin")?.[0];
+    const detail=skin?.geometry;
+    const moving=changed || this.turn || this.tween
+      || this.previousPose.angleTo(this.camera.quaternion)>.0001;
+    this.previousPose.copy(this.camera.quaternion);
+    const proxy=skin?.visible && detail && moving && !this.focused &&
+      this.camera.position.distanceTo(this.controls.target)>2.6 ? motionSkin.get(detail) : null;
+    this.settling=!!proxy;
+    if(skin && detail && proxy){
+      skin.geometry=proxy;
+      try { this.renderer.render(this.scene,this.camera); }
+      finally { skin.geometry=detail; }
+    } else this.renderer.render(this.scene, this.camera);
   }
+  private previousPose=new THREE.Quaternion();
 }

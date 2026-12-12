@@ -112,3 +112,17 @@ Built with Claude (Anthropic).
 ## More by Lyrapower
 
 Playable in the browser: [蟒行记 MangXingJi](https://lyrapower.github.io/Lyrapower/mangxingji/) (learn Python in five-minute sessions) · [地球Online · 玩家指南](https://lyrapower.github.io/Lyrapower/earth-online-guide/) (seven Chinese classics, bilingual, narrated) · [Night Shift · 港城夜班](https://lyrapower.github.io/Lyrapower/night-shift/) · [all works](https://lyrapower.github.io/Lyrapower/)
+
+### Single-file desktop preview
+
+From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
+Open RELAE.html in a WebGL 2 desktop browser. No server or network is needed.
+The file includes its own model and labels. It does not contain saved records.
+File URL storage varies across browsers and may change when moving a file.
+Use sample entries for preview and back up any records before changing builds.
+The hosted PWA remains the supported route on a phone.
+
+Run `node e2e/orbit.mjs` after building to measure 240 frames on a 390×844
+viewport and check that detail returns after motion. `node e2e/portable.mjs`
+exercises the file directly with networking disabled. Both require Playwright
+Chromium or CHROMIUM_PATH pointing at a compatible Chromium executable.

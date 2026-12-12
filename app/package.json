@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build && node scripts/pack-model.mjs && node scripts/make-sw.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node e2e/d0.e2e.mjs && node e2e/turn.mjs && node --experimental-strip-types e2e/refinement.mjs && node e2e/detail.mjs",
+    "e2e": "node e2e/d0.e2e.mjs && node e2e/turn.mjs && node --experimental-strip-types e2e/refinement.mjs && node e2e/detail.mjs && node e2e/orbit.mjs && node scripts/portable.mjs && node e2e/portable.mjs",
     "model:placeholder": "node scripts/make-placeholder.mjs",
     "e2e:webkit": "e2e/run-webkit.sh 390x844 full && e2e/run-webkit.sh 375x667 layout && e2e/run-webkit.sh 390x844 d1",
     "e2e:d1": "node e2e/d1.e2e.mjs",

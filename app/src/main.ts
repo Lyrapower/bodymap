@@ -332,6 +332,8 @@ Promise.all([loadBody(MODEL.url, MODEL.parts, ev => {
   console.error(err);
   status.replaceChildren(tx("model.failed"));
   status.classList.add("failed");
+}).finally(()=>{
+  for(const url of [MODEL.url,MODEL.parts]) if(url.startsWith("blob:")) URL.revokeObjectURL(url);
 });
 
 void toast; void sheetsOpen;
@@ -339,7 +341,7 @@ void toast; void sheetsOpen;
 // ---------- offline ----------
 // Production builds ship dist/sw.js (scripts/make-sw.mjs). It caches the app and the body model so the page opens
 // without a network after the first visit; records stay in IndexedDB either way.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && location.protocol!=="file:" && "serviceWorker" in navigator) {
   addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("offline cache unavailable", e)); });
 }
 
