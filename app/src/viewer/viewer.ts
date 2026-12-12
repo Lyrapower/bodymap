@@ -118,9 +118,13 @@ export class Viewer {
 
   setInsets(top: number, bottom: number, right = 0) {
     const changed = this.frameInsets.right !== right || Math.abs(top - this.frameInsets.top) > 2 || Math.abs(bottom - this.frameInsets.bottom) > 2;
+    // A translated or expanded panel takes effect immediately. Tweening
+    // from the previous larger scale could cover the feet for several frames.
+    const shrinking = top + bottom > this.frameInsets.top + this.frameInsets.bottom ||
+      right > this.frameInsets.right;
     this.frameInsets = { top, bottom, right }; this.resize();
     // The panel grows when a record opens; keep the whole preset in the free area instead of letting the feet slide under it.
-    if (changed && this.model) this.frameView(this.preset, true);
+    if (changed && this.model) this.frameView(this.preset, !shrinking);
   }
 
   frameView(preset: ViewPreset, animate = true) {
