@@ -42,7 +42,7 @@ export class Viewer {
   private raycaster = new THREE.Raycaster();
   private visible = new Set<Depth>(["skin"]);
   private dirty = true;
-  private frameInsets = { top: 0, bottom: 0 };
+  private frameInsets = { top: 0, bottom: 0, right: 0 };
   private preset: ViewPreset = "full";
   tween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t0: number; ms: number } | null = null;
   private worldBoxes = new Map<Part, THREE.Box3>();
@@ -60,7 +60,7 @@ export class Viewer {
     this.controls.minPolarAngle = 0.15; this.controls.maxPolarAngle = Math.PI - 0.15;
     this.controls.addEventListener("change", () => (this.dirty = true));
     // A touch on the body ends any re-framing animation: the person's turn wins over the panel's re-fit.
-    this.controls.addEventListener("start", () => { this.tween = null; });
+    this.controls.addEventListener("start", () => { this.stopTap = !!this.turn; this.turn = null; this.tween = null; });
     this.camera.position.set(0, 0.93, 5);
     this.controls.target.set(0, 0.93, 0);
     this.listenTaps();
@@ -101,29 +101,44 @@ export class Viewer {
     this.applyLayers();
     return true;
   }
+  private syncDepth() {
+    const layered = this.visible.size > 1;
+    this.surface.uniforms.layered.value = layered;
+    this.surface.depthWrite = !layered;
+  }
+
   private applyLayers() {
     if (!this.model) return;
     for (const [layer, meshes] of this.model.layers) for (const m of meshes) m.visible = this.visible.has(layer);
-    this.surface.uniforms.layered.value = this.visible.size > 1;
+    this.syncDepth();
     // A mark lives on its layer: peel the skin and the skin marks go with it.
     this.markers.forEach((mk, i) => (mk.mesh.visible = this.visible.has(this.picks[i].location.depth)));
     this.dirty = true;
   }
 
-  setInsets(top: number, bottom: number) {
-    const changed = Math.abs(top - this.frameInsets.top) > 2 || Math.abs(bottom - this.frameInsets.bottom) > 2;
-    this.frameInsets = { top, bottom }; this.resize();
+  setInsets(top: number, bottom: number, right = 0) {
+    const changed = this.frameInsets.right !== right || Math.abs(top - this.frameInsets.top) > 2 || Math.abs(bottom - this.frameInsets.bottom) > 2;
+    this.frameInsets = { top, bottom, right }; this.resize();
     // The panel grows when a record opens; keep the whole preset in the free area instead of letting the feet slide under it.
     if (changed && this.model) this.frameView(this.preset, true);
   }
 
   frameView(preset: ViewPreset, animate = true) {
+    this.turn = null;
     this.preset = preset;
     const { cy, h, w } = PRESETS[preset];
     const H = this.canvas.clientHeight || 1, W = this.canvas.clientWidth || 1;
     const free = Math.max(0.1, (H - this.frameInsets.top - this.frameInsets.bottom) / H);
     const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    const dist = Math.max((h / 2) / (tanV * free * 0.88), (w / 2) / (tanV * (W / H) * 0.9));
+    // Full-body mode must also clear the side controls on split screens.
+    const width = W - this.frameInsets.right;
+    const clearance = this.frameInsets.right ? 94 : 68;
+    const span = Math.max(120, width - 2 * clearance);
+    const dist = Math.max(
+      (h / 2) / (tanV * free * (preset === "full" ? 0.977 : 0.88)),
+      (w / 2) / (tanV * (width / H) * 0.9),
+      preset === "full" ? 0.35 / (tanV * (span / H)) : 0,
+    );
     const dir = this.camera.position.clone().sub(this.controls.target);
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
     dir.normalize();
@@ -138,7 +153,26 @@ export class Viewer {
   }
 
   // Rotate around the body to face a given side. Used by tests and later by a front/back control.
+  private turn: { start: number; end: number; tilt: number; t0: number } | null = null;
+
+  // Snap a side view to the opposite face. Rotate around the current pivot
+  // instead of interpolating a chord through the subject.
+  flip() {
+    if (!this.model || this.turn) return;
+    this.tween = null;
+    // Flush residual drag momentum before choosing the destination.
+    const damping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = damping;
+    const start = this.controls.getAzimuthalAngle();
+    const end = Math.cos(start) >= 0 ? Math.sign(start || 1) * Math.PI : 0;
+    if (this.reducedMotion) this.faceAzimuth(end);
+    else this.turn = { start, end, tilt: this.controls.getPolarAngle(), t0: performance.now() };
+  }
+
   faceAzimuth(radians: number) {
+    this.turn = null;
     this.tween = null; // a turn, from a finger or from code, ends any re-framing animation
     const d = this.camera.position.distanceTo(this.controls.target);
     this.camera.position.set(this.controls.target.x + Math.sin(radians) * d, this.controls.target.y, this.controls.target.z + Math.cos(radians) * d);
@@ -152,12 +186,13 @@ export class Viewer {
     this.camera.aspect = W / H;
     // Centre the body in the free area between the header and the bottom panel.
     const shift = H / 2 - (this.frameInsets.top + (H - this.frameInsets.bottom)) / 2;
-    this.camera.setViewOffset(W, H, 0, shift, W, H);
+    this.camera.setViewOffset(W, H, this.frameInsets.right / 2, shift, W, H);
     this.camera.updateProjectionMatrix();
     this.dirty = true;
   }
 
   // ---------- taps ----------
+  private stopTap = false;
   private listenTaps() {
     const down = new Map<number, { x: number; y: number; t: number }>();
     let multi = false, moved = false;
@@ -173,7 +208,7 @@ export class Viewer {
     const up = (e: PointerEvent, cancelled: boolean) => {
       const d = down.get(e.pointerId);
       down.delete(e.pointerId);
-      if (!d || cancelled || multi || moved || down.size > 0) return;
+      if (this.stopTap || !d || cancelled || multi || moved || down.size > 0) return;
       if (performance.now() - d.t > TAP_MAX_MS) return;
       const r = this.canvas.getBoundingClientRect();
       const pick = this.pickAt(e.clientX - r.left, e.clientY - r.top);
@@ -328,10 +363,10 @@ export class Viewer {
       for (const mk of this.markers) this.scene.remove(mk.mesh);
       const savedMarkers = this.markers.splice(0), savedPicks = this.picks.splice(0), savedLinks = this.links; this.links = [];
       for (const l of savedLinks) this.scene.remove(l);
-      this.visible = new Set<Depth>(["skin"]); this.applyLayersQuiet(); this.surface.uniforms.layered.value = this.visible.size > 1;
+      this.visible = new Set<Depth>(["skin"]); this.applyLayersQuiet(); this.syncDepth();
       this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h; this.camera.setViewOffset(w, h, 0, 0, w, h); this.camera.updateProjectionMatrix();
-      this.frameInsets = { top: 0, bottom: 0 };
+      this.frameInsets = { top: 0, bottom: 0, right: 0 };
       this.camera.position.set(0, 0.93, 5); this.controls.target.set(0, 0.93, 0);
       this.frameView("full", false);
       this.faceAzimuth(azimuth);
@@ -351,7 +386,7 @@ export class Viewer {
       for (const l of savedLinks) this.scene.add(l);
       return url;
     } finally {
-      this.visible = keepVis; this.applyLayersQuiet(); this.surface.uniforms.layered.value = this.visible.size > 1;
+      this.visible = keepVis; this.applyLayersQuiet(); this.syncDepth();
       this.renderer.setPixelRatio(keepPr); this.renderer.setSize(keepSize.x, keepSize.y, false);
       this.frameInsets = keepInsets; this.resize();
       this.camera.position.copy(keepPos); this.controls.target.copy(keepTarget); this.controls.update();
@@ -360,7 +395,7 @@ export class Viewer {
   }
   private applyLayersQuiet() { if (!this.model) return; for (const [layer, meshes] of this.model.layers) for (const m of meshes) m.visible = this.visible.has(layer); }
 
-  setReducedMotion(on: boolean) { this.reducedMotion = on; if (on) this.tween = null; this.dirty = true; }
+  setReducedMotion(on: boolean) { this.reducedMotion = on; if (on) { this.tween = null; if (this.turn) this.faceAzimuth(this.turn.end); } this.dirty = true; }
 
   // Project a world point to canvas CSS pixels (for tests and overlays).
   project(p: THREE.Vector3) {
@@ -371,6 +406,16 @@ export class Viewer {
 
   // ---------- frame ----------
   private frame(now: number) {
+    if (this.turn) {
+      const { start, end, tilt, t0 } = this.turn;
+      const k = THREE.MathUtils.smootherstep(now - t0, 0, 620);
+      const angle = start + (end - start) * k;
+      const radius = this.camera.position.distanceTo(this.controls.target);
+      this.camera.position.setFromSphericalCoords(radius, tilt + (Math.PI/2 - tilt)*k, angle)
+        .add(this.controls.target);
+      if (k >= 1) this.turn = null;
+      this.dirty = true;
+    }
     if (this.tween) {
       const k = Math.min(1, (now - this.tween.t0) / this.tween.ms);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;

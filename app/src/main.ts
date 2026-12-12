@@ -38,7 +38,9 @@ const tabs = h("nav", { class: "tabs", role: "tablist" });
 const panel = h("section", { class: "panel" },
   readout, shapeRow, recordRow,
   h("div", { class: "row layer-row" }, tx("layer", "span", { class: "label" }), layerRow, motionSwitch));
-const viewDock = h("div", { class: "view-dock" }, viewRow);
+const flip = h("button", { class: "flip", type: "button", "data-t-aria": "view.flip" },
+  h("span", { "aria-hidden": "true" }, "↻"), "180°");
+const viewDock = h("div", { class: "view-dock" }, viewRow, flip);
 const footer = h("footer", { class: "foot-note" }, tx("footer.record_only", "p"), tx("footer.emergency", "p"), tx("built_with", "p", { class: "built" }));
 const placeholderTag = h("span", { class: "tag", hidden: "" }, tx("model.placeholder"));
 header.querySelector(".brand")!.append(placeholderTag);
@@ -50,6 +52,7 @@ status.append(progress);
 app.append(halo, canvas, header, status, finishes, viewDock, dock);
 
 const viewer = new Viewer(canvas);
+flip.addEventListener("click", () => viewer.flip());
 
 for (const [i, name] of ["tide","lines","pearl"].entries()) {
   const b = h("button", {type:"button","data-finish":name,"data-t-aria":"surface."+name,
@@ -85,10 +88,13 @@ function measure() {
   const H = window.innerHeight;
   const wide = window.innerWidth >= 760;
   const top = header.getBoundingClientRect().bottom + 4, hintTop = hint.getBoundingClientRect().top;
-  viewer.setInsets(top, wide ? 56 : H - hintTop + 6);
+  const reserved = wide ? window.innerWidth - dock.getBoundingClientRect().left : 0;
+  viewer.setInsets(top, wide ? 56 : H - hintTop + 6, reserved);
+  halo.style.left = (window.innerWidth-reserved)/2+"px";
+  viewDock.classList.toggle("short", !wide && hintTop-top < 200);
   const centre = wide ? H/2 : (top+hintTop)/2;
   halo.style.top = finishes.style.top = centre+"px";
-  halo.style.height = Math.max(0,(wide ? H-120 : hintTop-top)*.85)+"px";
+  halo.style.height = Math.max(0,(wide ? H-120 : hintTop-top)*.966)+"px";
   finishes.hidden = !wide && hintTop-top < 180;
   // the view presets float in the free area, never over the panel
   viewDock.style.top = wide ? "50%" : `${Math.round((top + hintTop) / 2)}px`;

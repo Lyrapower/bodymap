@@ -38,7 +38,8 @@ Export done 2026-10-14 with `assets/model/export_zanatomy.py` (command in its do
 The checked-in Z-Anatomy GLB remains the source. During production builds,
 `app/scripts/surface.mjs` welds only byte-identical positions on the synthetic
 skin (179,668 exported vertices to 30,018), recomputes normals and smooths
-the normal field over one ring. No vertex displacement, triangle removal,
+the normal field with repeated one-ring diffusion (2 passes everywhere,
+up to 5 across the trunk, up to 14 on the head, blended at the neck). No vertex displacement, triangle removal,
 reorientation, new anatomical structures or coordinate migration.
 `pack-model.mjs` applies EXT_meshopt_compression after that change, checks
 each decoded view against its input and replaces only the dist GLB. The

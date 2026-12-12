@@ -32,15 +32,27 @@ export function smoothSurface(doc, binary) {
   geo.setIndex(new BufferAttribute(next,1));
   geo.computeVertexNormals();
   const normals = geo.attributes.normal.array;
-  // Smooth only the shading field over one-ring neighbours.
-  const sum = new Float32Array(normals);
-  for (let i=0;i<next.length;i+=3) {
-    for (let j=i;j<i+3;j++) for(let k=i;k<i+3;k++) {
-      for(let d=0;d<3;d++) sum[3*next[j]+d] += normals[3*next[k]+d];
+  // Diffuse only shading normals over connected triangles. Keep the
+  // fine detail of narrow fingers. Soften the facial relief more than
+  // the torso, fading continuously over the neck (metres, Y up).
+  const sum = new Float32Array(normals.length);
+  for (let pass=0; pass<14; pass++) {
+    sum.set(normals);
+    for (let i=0;i<next.length;i+=3) {
+      for (let j=i;j<i+3;j++) for(let k=i;k<i+3;k++) {
+        for(let d=0;d<3;d++) sum[3*next[j]+d] += normals[3*next[k]+d];
+      }
     }
+    for (let i=0;i<normals.length;i+=3) {
+      const head = Math.min(1, Math.max(0,(points[i+1]-1.46)/.08));
+      const weight = pass<2 ? 1 : pass<5 ? Math.min(1,Math.max(0,(.28-Math.abs(points[i]))/.08)) : head;
+      const length = Math.hypot(sum[i],sum[i+1],sum[i+2]);
+      if (length>0 && weight>0) for(let d=0;d<3;d++){
+        normals[i+d] += weight * (sum[i+d]/length - normals[i+d]);
+      }
+    }
+    geo.normalizeNormals();
   }
-  normals.set(sum);
-  geo.normalizeNormals();
   for (let j=0;j<faces.length;j++) for(let k=0;k<3;k++) {
     assert.equal(points[3*next[j]+k],xyz[3*faces[j]+k]);
   }
