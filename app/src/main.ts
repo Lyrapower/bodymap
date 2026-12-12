@@ -46,10 +46,20 @@ const placeholderTag = h("span", { class: "tag", hidden: "" }, tx("model.placeho
 header.querySelector(".brand")!.append(placeholderTag);
 const dock = h("div", { class: "dock" }, hint, panel, footer, tabs);
 const finishes = h("div", {class:"finishes",role:"group","data-t-aria":"surface.title"});
+const compact = h("button", {
+  class:"compact", type:"button", hidden:"", "aria-pressed":"false", "data-t-aria":"view.compact"
+}, "⛶");
+let compactRecord: string | undefined;
+function compactPanel(on: boolean) {
+  compact.setAttribute("aria-pressed", String(on));
+  panel.classList.toggle("compact-panel", on);
+  compact.textContent = on ? "☰" : "⛶";
+}
+compact.addEventListener("click", () => compactPanel(!panel.classList.contains("compact-panel")));
 const halo = h("div", {class:"halo","aria-hidden":"true"});
 const progress = h("progress", {"data-t-aria":"model.loading"}) as HTMLProgressElement;
 status.append(progress);
-app.append(halo, canvas, header, status, finishes, viewDock, dock);
+app.append(halo, canvas, header, status, finishes, compact, viewDock, dock);
 
 const viewer = new Viewer(canvas);
 flip.addEventListener("click", () => viewer.flip());
@@ -95,7 +105,9 @@ function measure() {
   const centre = wide ? H/2 : (top+hintTop)/2;
   halo.style.top = finishes.style.top = centre+"px";
   halo.style.height = Math.max(0,(wide ? H-120 : hintTop-top)*.966)+"px";
-  finishes.hidden = !wide && hintTop-top < 180;
+  const room = hintTop - top;
+  compact.style.top = top+"px";
+  finishes.hidden = !wide && room < (compact.hidden ? 180 : 250);
   // the view presets float in the free area, never over the panel
   viewDock.style.top = wide ? "50%" : `${Math.round((top + hintTop) / 2)}px`;
 }
@@ -170,6 +182,10 @@ async function patchLastMark(patch: Partial<Mark>) {
 function renderReadout() {
   const cur = state.current;
   const m = cur?.marks?.[cur.marks.length - 1];
+  if (compactRecord !== cur?.id || !m) compactPanel(false);
+  compactRecord = cur?.id;
+  compact.hidden = !m;
+  if (m && readout.hidden) requestAnimationFrame(measure);
   if (!m) { readout.hidden = true; shapeRow.hidden = true; return; }
   const l = m.location;
   readout.hidden = false; shapeRow.hidden = false;

@@ -379,3 +379,19 @@ textarea.field { resize: vertical; min-height: 56px; }
   .halo { width:min(520px,calc(100vw - 424px)); }
 }
 .panel .btn.small { min-height:44px; }
+.compact {
+  display:none; position:absolute; left:10px; width:44px; height:44px;
+  border:1px solid #b8dfff36; background:#172942e6; color:#b5e9f4;
+  border-radius:50%; font:22px var(--sans); cursor:pointer;
+}
+.compact[aria-pressed=true] { color:#0d3045; background:#b1f3ef; }
+@media(max-width:759px) {
+  .compact:not([hidden]) { display:block; }
+  .compact-panel .readout > :not(.where),.compact-panel .shape-row { display:none; }
+}
+/* A floor echo only belongs under a full-length portrait. */
+#app:has(.view-dock [data-view=upper][aria-checked=true]) .halo::before,
+#app:has(.view-dock [data-view=upper][aria-checked=true]) .halo::after { display:none; }
+@media(min-width:760px) and (max-aspect-ratio: 6/5) {
+  .halo::before,.halo::after { display:none; }
+}
