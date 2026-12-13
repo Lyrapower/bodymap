@@ -120,8 +120,14 @@ try {
         await other.put('/other/index.html',new Response('OTHER'));
         return key;
       });
-      assert.match(old,/^relae-[a-f0-9]{16}$/);
+      // Main has used both legacy and scope-qualified cache names.
+      const prefix = 'relae-' + url + '#';
+      if (old.startsWith(prefix)) assert.match(old.slice(prefix.length), /^[a-f0-9]{16}$/);
+      else assert.match(old, /^relae-[a-f0-9]{16}$/);
+      const oldModel = hash(files.get(model));
+      assert.equal(await cacheDigest(), oldModel);
       files = build(root);
+      const sameModel = oldModel === hash(files.get(model));
       fault = '503';
       const count = requests.length;
       brokenShell = true;
@@ -149,13 +155,26 @@ try {
       assert.equal(await update(),'activated');
       assert.equal(await page.evaluate(key=>caches.has(key),old),false);
       assert.equal(await page.evaluate(async()=> (await caches.match('/other/index.html')).text()),'OTHER');
-      assert.equal(requests.length,count);
+      if (sameModel) {
+        assert.equal(requests.length,count);
+      } else {
+        // The production GLB and the packed preview share a URL, but not bytes.
+        assert.ok(requests.length > count);
+        assert.equal(await cacheDigest(),null);
+        await network(true);
+        await reload(failed);
+        await history();
+        fault = 'ok';
+        await network(false);
+        await reload(live);
+        await history();
+      }
       assert.equal(await cacheDigest(),hash(files.get(model)));
       await network(true);
       await reload(live);
       await history();
       console.log(JSON.stringify({updated:hash(files.get('sw.js')),failedUpdate:'previous offline UI retained',
-        reusedValidModel:true,otherScope:'untouched',stored:expected.length,pageErrors:errors,unexpected}));
+        reusedValidModel:sameModel,requests,otherScope:'untouched',stored:expected.length,pageErrors:errors,unexpected}));
     } else if (noGL) {
       assert.equal(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2')),false);
       await network(true);
