@@ -50,6 +50,15 @@ async function touch(x, y) {
 }
 async function tapEl(css, n = 0) { const r = await rect(css, n); if (!r) throw new Error("no element " + css + " #" + n); await touch(r.x, r.y); await sleep(200); }
 async function typeIn(css, text, n = 0) {
+  // On small screens the sheet scrolls independently. WebKit cannot clear a
+  // field below the fold. Scroll and touch it just as for the other controls.
+  await tapEl(css, n);
+  const reachable = await exec((css, n) => {
+    const field = [...document.querySelectorAll(css)].at(n);
+    const r = field.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === field;
+  }, css, n);
+  if (!reachable) throw new Error("field obscured after scrolling: " + css);
   const ids = await wd("POST", S("/elements"), { using: "css selector", value: css });
   const e = Object.values(ids[n < 0 ? ids.length + n : n])[0];
   await wd("POST", S(`/element/${e}/clear`), {});
