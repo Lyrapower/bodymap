@@ -57,6 +57,10 @@ body {
   position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
   color: var(--muted); font-size: 13px; letter-spacing: 0.02em; pointer-events: none; white-space: nowrap;
 }
+.status.failed { top: 30%; color: var(--ink); }
+.recovery:not([hidden]) { position: absolute; top: calc(30% + 22px); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; white-space: nowrap; }
+html:not([data-renderer="ready"], [data-renderer="starting"]) :is(.view-dock, .layer-row, .hint) { display: none; }
+html:not([data-ready]) #scene { visibility: hidden; pointer-events: none; }
 .hint { position: static; transform: none; align-self: center; transition: opacity 0.6s ease; }
 .hint.gone { opacity: 0; }
 
@@ -95,7 +99,7 @@ body {
 }
 .readout[hidden] { display: none; }
 .where { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.where strong { font-size: 16px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; } /* long anatomical names take two lines instead of being cut */
+.where strong { font-size: 16px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; overflow-wrap: anywhere; } /* long anatomical names take two lines instead of being cut */
 .where .meta { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 /* a long part name is the only thing that gives way: the dot and the buttons keep their size and stay on one line */
 .where .dot, .where .meta, .where .btn { flex: none; }
@@ -207,6 +211,12 @@ textarea.field { resize: vertical; min-height: 56px; }
 .actions .btn { width: 100%; }
 .row-actions { flex-direction: row !important; flex-wrap: wrap; }
 .row-actions .btn { width: auto; flex: 1; }
+.group .chip { min-height: 40px; }
+.recovery .btn { min-height: 44px; }
+@media (max-width: 759px) {
+  .sheet { bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .sheet-body { padding-bottom: 20px; }
+}
 .group { display: flex; flex-direction: column; gap: 6px; }
 .kv { display: flex; gap: 10px; align-items: flex-start; }
 .kv .k { flex: none; width: 6.5em; color: var(--muted); font-size: 12.5px; padding-top: 2px; }

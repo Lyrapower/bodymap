@@ -87,7 +87,21 @@ export class Viewer {
     this.listenTaps();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
-    this.renderer.setAnimationLoop((now) => this.frame(now));
+    this.controls.enabled = false;
+  }
+
+  start(onError: () => void) {
+    this.dirty = true;
+    this.frame(performance.now()); // A failed first draw must not publish ready.
+    this.controls.enabled = true;
+    this.renderer.setAnimationLoop((now) => {
+      try { this.frame(now); } catch { onError(); }
+    });
+  }
+
+  pause() {
+    this.controls.enabled = false;
+    this.renderer.setAnimationLoop(null);
   }
 
   setModel(model: BodyModel) {
@@ -194,7 +208,7 @@ export class Viewer {
   }
 
   pickAt(x: number, y: number): Pick | null {
-    if (!this.model) return null;
+    if (!this.model || !this.controls.enabled || this.renderer.getContext().isContextLost()) return null;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     this.raycaster.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, -(y / H) * 2 + 1), this.camera);
     const targets: THREE.Object3D[] = [];
