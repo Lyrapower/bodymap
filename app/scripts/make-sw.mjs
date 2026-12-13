@@ -30,8 +30,10 @@ export function buildManifest(dist) {
 export function writeServiceWorker(dist) {
   const { version, files } = buildManifest(dist);
   const tpl = readFileSync(new URL("./sw.template.js", import.meta.url), "utf8");
-  if (!tpl.includes("__VERSION__") || !tpl.includes("__FILES__")) throw new Error("sw.template.js lost its placeholders");
-  writeFileSync(join(dist, "sw.js"), tpl.replace("__VERSION__", version).replace("__FILES__", JSON.stringify(files)));
+  const hashes = Object.fromEntries(files.map(f =>
+    [f, createHash("sha256").update(readFileSync(join(dist, f))).digest("base64")]));
+  if (!tpl.includes("__VERSION__") || !tpl.includes("__FILES__") || !tpl.includes("__HASHES__")) throw new Error("sw.template.js lost its placeholders");
+  writeFileSync(join(dist, "sw.js"), tpl.replace("__VERSION__", version).replace("__FILES__", JSON.stringify(files)).replace("__HASHES__", JSON.stringify(hashes)));
   return { version, files };
 }
 
@@ -39,5 +41,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const dist = process.argv[2] || fileURLToPath(new URL("../dist", import.meta.url));
   const { version, files } = writeServiceWorker(dist);
   const bytes = files.reduce((n, f) => n + statSync(join(dist, f)).size, 0);
-  console.log(`sw.js ${version}: ${files.length} files, ${(bytes / 1048576).toFixed(1)} MiB precached`);
+  console.log(`sw.js ${version}: ${files.length} files, ${(bytes / 1048576).toFixed(1)} MiB listed for offline caching`);
 }

@@ -45,7 +45,16 @@ header.querySelector(".brand")!.append(placeholderTag);
 const dock = h("div", { class: "dock" }, hint, panel, footer, tabs);
 app.append(canvas, header, status, viewDock, dock);
 
-const viewer = new Viewer(canvas);
+// Only publish a viewer while it is usable. Records and navigation do not own it.
+let viewer: Viewer | undefined;
+const root = document.documentElement;
+root.dataset.records = "loading";
+root.dataset.renderer = "idle";
+panel.inert = tabs.inert = true;
+const recovery = h("div", { class: "recovery", hidden: "" },
+  btn("tab.history.open", () => { openHistory(); selectTab("tab.history"); }, "btn primary"),
+  btn("body.retry", () => void startRenderer(), "btn retry-3d"));
+app.append(recovery);
 
 // ---------- language ----------
 function paintLang() { langBtn.textContent = getLocale() === "zh" ? t("lang.en") : t("lang.zh"); }
@@ -58,16 +67,16 @@ const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let reduced = mq?.matches ?? false;
 try { const s = localStorage.getItem("bodymap.reducedMotion"); if (s !== null) reduced = s === "1"; } catch { /* ignore */ }
 motion.checked = reduced;
-viewer.setReducedMotion(reduced);
 document.documentElement.classList.toggle("reduced", reduced);
 motion.addEventListener("change", () => {
-  viewer.setReducedMotion(motion.checked);
+  viewer?.setReducedMotion(motion.checked);
   document.documentElement.classList.toggle("reduced", motion.checked);
   try { localStorage.setItem("bodymap.reducedMotion", motion.checked ? "1" : "0"); } catch { /* ignore */ }
 });
 
 // ---------- insets ----------
 function measure() {
+  if (!viewer) return;
   const H = window.innerHeight;
   const wide = window.innerWidth >= 760;
   const top = header.getBoundingClientRect().bottom + 4, hintTop = hint.getBoundingClientRect().top;
@@ -77,32 +86,36 @@ function measure() {
 }
 // Watch the whole dock, not just the panel: the footer wraps to more lines in some languages, which moves the hint
 // without resizing the panel, and the body must still re-frame above it.
-const insetsWatch = new ResizeObserver(measure);
-insetsWatch.observe(panel);
-insetsWatch.observe(dock);
+if (typeof ResizeObserver !== "undefined") {
+  const insetsWatch = new ResizeObserver(measure);
+  insetsWatch.observe(panel);
+  insetsWatch.observe(dock);
+}
 window.addEventListener("resize", measure);
 
 // ---------- records on the body ----------
-const partLabel = (id: string) => viewer.model?.labels[id]?.[getLocale()] ?? id.replaceAll("_", " ");
+const partLabel = (id: string) => viewer?.model?.labels[id]?.[getLocale()] ?? id.replaceAll("_", " ");
 const marksKey = (ms: Mark[]) => JSON.stringify(ms.map((m) => [m.location.part_id, m.location.side, m.location.depth, m.location.local, m.shape, m.radius ?? 0, m.to?.part_id ?? ""]));
 let shownKey = marksKey([]);
 let pendingTo = false; // next tap sets where the last mark goes
 let saveT: number | undefined;
 
 function syncBody() {
+  renderReadout(); renderRecordRow();
+  if (!viewer) return;
   const cur = state.current;
   const marks = cur?.marks ?? [];
   const key = marksKey(marks);
   if (key !== shownKey) { viewer.showMarks(marks); shownKey = key; }
-  marks.forEach((m, i) => viewer.styleMark(i, m));
+  marks.forEach((m, i) => viewer?.styleMark(i, m));
   hint.classList.toggle("gone", marks.length > 0 && !pendingTo);
   hint.querySelector("[data-t]")!.setAttribute("data-t", pendingTo ? "mark.to_hint" : cur ? "open_record_hint" : "mark.tap_hint");
   refreshText(hint);
-  renderReadout(); renderRecordRow();
 }
 state.onChange(syncBody);
 
-viewer.onPick = async (p: Pick) => {
+async function onPick(p: Pick) {
+  if (!viewer || viewer.renderer.getContext().isContextLost()) return;
   const cur = state.current;
   const loc = { ...p.location };
   if (pendingTo && cur?.marks?.length) {
@@ -126,7 +139,7 @@ viewer.onPick = async (p: Pick) => {
     const r = await state.add("episode", { marks: [mark] });
     state.setCurrent(r.id);
   }
-};
+}
 
 async function patchLastMark(patch: Partial<Mark>) {
   const cur = state.current; if (!cur?.marks?.length) return;
@@ -136,7 +149,7 @@ async function patchLastMark(patch: Partial<Mark>) {
   if (patch.shape && patch.shape !== "line" && patch.shape !== "radiating") delete marks[i].to;
   if (patch.shape && patch.shape !== "patch" && patch.shape !== "radiating") delete marks[i].radius;
   shownKey = marksKey(marks); // style only, no redraw
-  viewer.styleMark(i, marks[i]);
+  viewer?.styleMark(i, marks[i]);
   clearTimeout(saveT);
   saveT = window.setTimeout(() => state.setMarks(state.latest(cur), marks), 250);
 }
@@ -145,13 +158,13 @@ async function patchLastMark(patch: Partial<Mark>) {
 function renderReadout() {
   const cur = state.current;
   const m = cur?.marks?.[cur.marks.length - 1];
-  if (!m) { readout.hidden = true; shapeRow.hidden = true; return; }
+  if (!viewer || !m) { readout.hidden = true; shapeRow.hidden = true; return; }
   const l = m.location;
   readout.hidden = false; shapeRow.hidden = false;
   readout.dataset.partId = l.part_id; readout.dataset.side = l.side; readout.dataset.depth = l.depth; readout.dataset.view = l.view ?? "";
   const intensity = slider({ labelKey: "intensity", min: 0, max: 10, value: m.intensity, onInput: (v) => patchLastMark({ intensity: v ?? 5 }), name: "intensity" });
   const remove = h("button", { type: "button", class: "btn small quiet icon", "aria-label": t("mark.remove"), "data-t-aria": "mark.remove" }, "×");
-  remove.addEventListener("click", async () => { const c = state.current!; const marks = c.marks!.slice(0, -1); pendingTo = false; shownKey = marksKey(marks); viewer.removeMark(viewer.markers.length - 1); await state.setMarks(c, marks); });
+  remove.addEventListener("click", async () => { if (!viewer) return; const c = state.current!; const marks = c.marks!.slice(0, -1); pendingTo = false; shownKey = marksKey(marks); viewer.removeMark(viewer.markers.length - 1); await state.setMarks(c, marks); });
   readout.replaceChildren(
     h("div", { class: "where" },
       h("span", { class: "dot", "aria-hidden": "true" }),
@@ -193,7 +206,7 @@ function renderRecordRow() {
 }
 
 // ---------- chips ----------
-function buildChips() {
+function buildChips(viewer: Viewer) {
   layerRow.replaceChildren(...viewer.layers().map((l: Depth) => {
     const b = chip("depth." + l, viewer.isVisible(l), (b2) => {
       const want = !isOn(b2);
@@ -217,10 +230,11 @@ function buildChips() {
 // ---------- tabs ----------
 const hooks = {
   partLabel,
-  partLabels: () => viewer.model?.labels ?? {},
-  showOnBody: (r: Rec) => { state.setCurrent(r.id); selectTab("tab.map"); },
-  snapshot: (marks: Mark[], az: number) => { try { return viewer.model ? viewer.snapshot(marks, az) : null; } catch { return null; } },
-  modelVersion: () => viewer.model?.modelVersion ?? "unknown",
+  partLabels: () => viewer?.model?.labels ?? {},
+  canShowBody: () => !!viewer,
+  showOnBody: (r: Rec) => { if (!viewer) return; state.setCurrent(r.id); selectTab("tab.map"); },
+  snapshot: (marks: Mark[], az: number) => { try { return viewer && !viewer.renderer.getContext().isContextLost() ? viewer.snapshot(marks, az) : null; } catch { return null; } },
+  modelVersion: () => viewer?.model?.modelVersion ?? "unknown",
   version: APP_VERSION,
 };
 function openTimeline() {
@@ -247,22 +261,89 @@ const tabBtns = tabDefs.map(([key, fn]) => { const b = tx(key, "button", { type:
 function selectTab(key: string) { tabBtns.forEach((x) => x.setAttribute("aria-selected", String(x.dataset.t === key))); }
 tabs.append(...tabBtns);
 
-// ---------- load ----------
-const t0 = performance.now();
-Promise.all([loadBody(MODEL.url, MODEL.parts), state.load()]).then(([model]) => {
-  viewer.setModel(model);
-  state.modelVersion = model.modelVersion;
-  buildChips();
-  measure();
-  viewer.frameView("full", false);
-  status.remove();
-  placeholderTag.hidden = !MODEL.placeholder;
+// ---------- independent startup ----------
+let instance: Viewer | undefined;
+let attempt = 0;
+let timer: number | undefined;
+
+function suspend(reason: "lost" | "unavailable" | "model-error") {
+  ++attempt; // Late model responses cannot publish a retired attempt.
+  clearTimeout(timer);
+  viewer = undefined;
+  delete root.dataset.ready;
+  delete root.dataset.loadMs;
+  root.dataset.renderer = reason;
+  pendingTo = false;
+  shownKey = "";
+  status.hidden = recovery.hidden = false;
+  status.replaceChildren(tx(reason === "model-error" ? "model.failed" : "body." + reason));
+  status.classList.add("failed");
+  document.querySelectorAll<HTMLButtonElement>('[data-t="on_body"]').forEach(b => b.disabled = true);
   syncBody();
-  document.documentElement.dataset.ready = "1";
-  document.documentElement.dataset.loadMs = String(Math.round(performance.now() - t0));
-}).catch((err) => {
-  console.error(err);
-  status.replaceChildren(tx("model.failed"));
+  instance?.pause();
+}
+
+async function startRenderer() {
+  if (viewer || root.dataset.renderer === "loading") return;
+  const current = ++attempt;
+  const t0 = performance.now();
+  root.dataset.renderer = "loading";
+  recovery.hidden = true;
+  status.classList.remove("failed");
+  status.replaceChildren(tx("model.loading"));
+  let failure: "unavailable" | "model-error" = "unavailable";
+  try {
+    if (!instance) {
+      const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "high-performance" });
+      if (!gl) return suspend("unavailable");
+      instance = new Viewer(canvas);
+      // Let Three.js restore its own context first. Reuse the camera, layers and controls.
+      canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); suspend("lost"); });
+      canvas.addEventListener("webglcontextrestored", () => { if (root.dataset.renderer === "lost") void startRenderer(); });
+    }
+    const view = instance;
+    if (view.renderer.getContext().isContextLost()) return suspend("lost");
+    const initial = !view.model;
+    if (initial) {
+      failure = "model-error";
+      timer = window.setTimeout(() => suspend("model-error"), 30000);
+      const model = await loadBody(MODEL.url, MODEL.parts);
+      if (current !== attempt) return;
+      clearTimeout(timer);
+      if (!model.layers.get("skin")?.length) return suspend("model-error");
+      view.setModel(model);
+      view.onPick = onPick;
+      buildChips(view);
+    }
+    failure = "unavailable";
+    viewer = view;
+    root.dataset.renderer = "starting";
+    view.setReducedMotion(motion.checked);
+    syncBody();
+    measure();
+    if (initial) view.frameView("full", false);
+    view.start(() => suspend("unavailable"));
+    if (view.renderer.getContext().isContextLost()) return suspend("lost");
+    state.modelVersion = view.model!.modelVersion;
+    status.hidden = true;
+    placeholderTag.hidden = !MODEL.placeholder;
+    root.dataset.renderer = "ready";
+    root.dataset.ready = "1";
+    root.dataset.loadMs = String(Math.round(performance.now() - t0));
+    document.querySelectorAll<HTMLButtonElement>('[data-t="on_body"]').forEach(b => b.disabled = false);
+    installTestHook(view);
+  } catch {
+    if (current === attempt) suspend(failure);
+  }
+}
+
+state.load().then(() => {
+  root.dataset.records = "ready";
+  panel.inert = tabs.inert = false;
+  void startRenderer();
+}, () => {
+  root.dataset.records = "error";
+  status.replaceChildren(tx("records.failed"));
   status.classList.add("failed");
 });
 
@@ -276,7 +357,8 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 }
 
 // ---------- test hook (only with ?e2e) ----------
-if (new URLSearchParams(location.search).has("e2e")) {
+function installTestHook(viewer: Viewer) {
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) || !new URLSearchParams(location.search).has("e2e")) return;
   (window as any).__bodymap = {
     viewer, state,
     screenOf: (x: number, y: number, z: number) => viewer.project(new Vector3(x, y, z)),
