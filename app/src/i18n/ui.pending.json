@@ -1,4 +1,12 @@
 {
+  "records.loading": {"en":"Opening local records…","zh":"正在打开本地记录…"},
+  "records.failed": {"en":"Local records could not be read. Check browser storage access and reload.","zh":"暂时无法读取本地记录。请检查浏览器的存储权限后重新加载。"},
+  "records.available": {"en":"You can still add entries, review your history and save a backup on this device.","zh":"你仍可在这台设备上新增记录、查看历史或导出备份。"},
+  "body.unavailable": {"en":"3D view unavailable","zh":"暂时无法显示 3D 视图"},
+  "body.lost": {"en":"3D view interrupted","zh":"3D 视图已中断"},
+  "body.retry": {"en":"Retry 3D","zh":"重试 3D"},
+  "body.reload": {"en":"Reload page","zh":"重新加载页面"},
+  "tab.history.open": {"en":"Open history","zh":"查看历史记录"},
   "backup.writeFailed": {"en":"Could not restore. Check device storage and try again.","zh":"恢复未成功，请检查设备存储空间后再试。"},
   "view.compact": {"en":"More space for the body","zh":"放大身体区域"},
   "view.focusMark": {"en":"Focus on last mark","zh":"聚焦最后一个标记"},

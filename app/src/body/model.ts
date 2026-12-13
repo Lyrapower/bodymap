@@ -1,3 +1,5 @@
+import labels from "../../../assets/model/labels.json";
+import { MODEL } from "../config";
 import { refineSkin } from "./refine";
 // Loads a body .glb and indexes it by part. Works the same for the placeholder and the Z-Anatomy export:
 // top-level groups name the layer (skin / muscle / bone / deep), each glTF node is one part,
@@ -7,6 +9,12 @@ import { batch, lookup, type Span } from "./batch";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type Depth, type PartInfo, type PartsFile, layerFromName, resolvePartInfo } from "./naming";
+
+declare const __RELAE_INDEX__: Record<"body" | "placeholder", Pick<PartsFile, "nodes" | "model_version">>;
+
+// The decoder initializes at module evaluation. Observe a rejected ready promise
+// even when context loss cancels this attempt before loadBody gets to await it.
+void MeshoptDecoder.ready?.catch(() => {});
 
 export interface Part {
   key: string;                 // part_id|side|layer
@@ -45,11 +53,50 @@ function partNodeOf(mesh: THREE.Object3D): THREE.Object3D {
   return mesh;
 }
 
-export async function loadBody(modelUrl: string, partsUrl: string | null, progress?: (ev: ProgressEvent) => void): Promise<BodyModel> {
-  const [gltf, parts] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl, progress),
-    partsUrl ? fetch(partsUrl).then((r) => (r.ok ? (r.json() as Promise<PartsFile>) : null)).catch(() => null) : Promise.resolve(null),
+// Do not share Three's URL-keyed in-flight requests between attempts. A new
+// renderer must be able to recover even if an earlier response is still pending.
+async function readModel(url: string, signal: AbortSignal, progress?: (ev: ProgressEvent) => void) {
+  const response = await fetch(url, { signal, redirect: "error" });
+  if (response.status !== 200) throw Error("Model unavailable");
+  const total = Number(response.headers.get("content-length"));
+  let loaded = 0;
+  const stream = response.body;
+  const bytes = stream && total > 0 && progress && typeof TransformStream !== "undefined"
+    ? await new Response(stream.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          loaded += chunk.byteLength;
+          progress(new ProgressEvent("progress", { lengthComputable: true, loaded, total }));
+          controller.enqueue(chunk);
+        },
+      }))).arrayBuffer()
+    : await response.arrayBuffer();
+  signal.throwIfAborted();
+  const header = new DataView(bytes);
+  if (bytes.byteLength < 20 || header.getUint32(0, true) !== 0x46546c67 ||
+      header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== bytes.byteLength)
+    throw Error("Invalid GLB");
+  const manager = new THREE.LoadingManager();
+  // The shipped GLBs are self-contained. Reject secondary model URLs.
+  manager.setURLModifier(() => { throw Error("Unexpected model dependency"); });
+  return new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "");
+}
+
+export async function loadBody(modelUrl: string, partsUrl: string | null, progress: (ev: ProgressEvent) => void, signal: AbortSignal): Promise<BodyModel> {
+  await MeshoptDecoder.ready;
+  signal.throwIfAborted();
+  const [gltf, metadata] = await Promise.all([
+    readModel(modelUrl, signal, progress),
+    partsUrl ? fetch(partsUrl, { signal, redirect: "error" }).then(r =>
+      r.ok ? r.json() as Promise<PartsFile> : null).catch(() => null) : null,
   ]);
+  signal.throwIfAborted();
+  // Part IDs are persisted in records. Inferring them from names on a partial
+  // cache miss can silently relocate or drop marks. Bundle the exact index in
+  // the lazy runtime. Keep the existing unknown-version signal for absent metadata.
+  const { nodes, model_version: version } = __RELAE_INDEX__[MODEL.placeholder ? "placeholder" : "body"];
+  const parts: PartsFile = {
+    nodes, labels, model_version: metadata?.model_version === version ? version : "unknown",
+  };
   const root = gltf.scene;
   root.updateMatrixWorld(true);
 
@@ -65,6 +112,7 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
     let part = byNode.get(node);
     if (!part) {
       const nodeName = originalName(node);
+      if (!Object.hasOwn(nodes, nodeName)) throw Error("Model does not match its part index");
       const info = resolvePartInfo(nodeName, layerOf(node), parts);
       if (!info.layer) info.layer = "deep"; // unknown layer: keep it reachable, never drop a part
       part = { key: `${info.part_id}|${info.side}|${info.layer}`, info, node, meshes: [], box: new THREE.Box3(), nodeName };
@@ -79,6 +127,8 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
   });
 
   const partList = [...byNode.values()];
+  if (partList.length !== Object.keys(nodes).length ||
+      new Set(partList.map(p => p.nodeName)).size !== partList.length) throw Error("Incomplete part index");
   for (const p of partList) {
     const l = p.info.layer as Depth;
     if (!layers.has(l)) layers.set(l, []);
@@ -91,6 +141,7 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
     const g=skin[0].geometry;
     if(!g.hasAttribute("relief")) g.setAttribute("relief",new THREE.BufferAttribute(new Int8Array(g.attributes.position.count),1,true));
   }
+  if (!skin?.length) throw Error("Missing body surface");
   const ranges = new Map<THREE.Object3D, Span[]>();
   for (const [layer, source] of layers) {
     if (source.length === 1) continue;
@@ -105,5 +156,5 @@ export async function loadBody(modelUrl: string, partsUrl: string | null, progre
     if (!part) throw Error("Missing part");
     return part;
   }
-  return { root, modelVersion: parts?.model_version ?? "unknown", layers, parts: partList, partAt, labels: parts?.labels ?? {} };
+  return { root, modelVersion: parts.model_version, layers, parts: partList, partAt, labels };
 }

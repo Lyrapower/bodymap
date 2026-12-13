@@ -290,24 +290,31 @@ try {
     await sp.screenshot({ path: OUT + `09_small_${loc}.png` });
   }
 
+  // Fault injection must reach the page. The worker can claim this page while
+  // the runtime chunk loads, then serve 200 despite a Playwright 404 route.
+  // Worker-controlled failures are covered by e2e/offline-recovery.mjs.
   // T. model file missing -> calm message, no crash
   {
-    const tp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "zh-CN" })).newPage();
-    await tp.route("**/model/*.glb", (r) => r.fulfill({ status: 404, body: "" }));
+    const tp = await (await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, locale: "zh-CN" })).newPage();
+    let misses = 0;
+    await tp.route("**/model/*.glb", (r) => { misses++; return r.fulfill({ status: 404, body: "" }); });
     await tp.goto(base);
     await tp.waitForSelector(".status.failed", { timeout: 15000 });
+    ok("T injected exactly one GLB 404", misses === 1);
     const msg = await tp.locator(".status").innerText();
     ok("T missing model -> model.failed text", msg === (ui["model.failed"] ?? pending["model.failed"]).zh, msg);
   }
   // U. parts file missing -> still loads, names parsed from the glTF node names
   {
-    const up = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "zh-CN" })).newPage();
-    await up.route("**/model/*.parts.json", (r) => r.fulfill({ status: 404, body: "" }));
+    const up = await (await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, locale: "zh-CN" })).newPage();
+    let misses = 0;
+    await up.route("**/model/*.parts.json", (r) => { misses++; return r.fulfill({ status: 404, body: "" }); });
     await up.goto(base + "?e2e=1");
     await up.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 });
+    ok("U injected exactly one parts 404", misses === 1);
     ok("U missing parts.json -> loads, version unknown", (await up.evaluate(() => window.__bodymap.modelVersion())) === "unknown");
     const parts = await up.evaluate(() => window.__bodymap.viewer.model.parts.map((p) => `${p.info.part_id}|${p.info.side}|${p.info.layer}`));
-    ok("U fallback parsing: Femur.l -> femur|left|bone, pectoralis_major_R -> right|muscle", parts.includes("femur|left|bone") && parts.includes("pectoralis_major|right|muscle"));
+    ok("U bundled mapping: Femur.l -> femur|left|bone, pectoralis_major_R -> right|muscle", parts.includes("femur|left|bone") && parts.includes("pectoralis_major|right|muscle"));
     ok("U fallback: Skin is generic", await up.evaluate(() => window.__bodymap.viewer.model.parts.some((p) => p.info.part_id === "skin" && p.info.generic)));
   }
 

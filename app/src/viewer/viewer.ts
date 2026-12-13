@@ -48,15 +48,15 @@ export class Viewer {
   tween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t0: number; ms: number } | null = null;
   private worldBoxes = new Map<Part, THREE.Box3>();
 
-  constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  constructor(private canvas: HTMLCanvasElement, context: WebGL2RenderingContext) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d3ca, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-1.5, 3, 2.5); this.scene.add(key);
     const fill = new THREE.DirectionalLight(0xe8ecff, 0.6); fill.position.set(2, 1, -2); this.scene.add(fill);
 
-    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls = new OrbitControls(this.camera);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, minDistance: 0.35, maxDistance: 7, rotateSpeed: 0.8, screenSpacePanning: true });
     this.controls.minPolarAngle = 0.15; this.controls.maxPolarAngle = Math.PI - 0.15;
     this.controls.addEventListener("change", () => (this.dirty = true));
@@ -64,10 +64,49 @@ export class Viewer {
     this.controls.addEventListener("start", () => { this.stopTap = !!this.turn || (!!this.focused && !!this.tween); this.turn = null; this.tween = null; });
     this.camera.position.set(0, 0.93, 5);
     this.controls.target.set(0, 0.93, 0);
-    this.listenTaps();
-    new ResizeObserver(() => this.resize()).observe(canvas);
+  }
+
+  private lifetime = new AbortController();
+  private observer?: ResizeObserver;
+
+  // No document input, resize callbacks or idle draws before the first real frame.
+  start(onFailure: () => void) {
+    const { signal } = this.lifetime;
     this.resize();
-    this.renderer.setAnimationLoop((now) => this.frame(now));
+    this.frame(performance.now());
+    if (this.renderer.getContext().isContextLost() || !this.renderer.info.render.triangles)
+      throw Error("Body did not draw");
+    this.controls.connect(this.canvas);
+    this.listenTaps();
+    if (typeof ResizeObserver !== "undefined") {
+      this.observer = new ResizeObserver(() => {
+        if (!signal.aborted) try { this.resize(); } catch { onFailure(); }
+      });
+      this.observer.observe(this.canvas);
+    }
+    this.renderer.setAnimationLoop(now => {
+      if (!signal.aborted) try { this.frame(now); } catch { onFailure(); }
+    });
+  }
+
+  dispose() {
+    if (this.lifetime.signal.aborted) return;
+    this.lifetime.abort();
+    this.renderer.setAnimationLoop(null);
+    this.observer?.disconnect();
+    if (this.controls.domElement) this.controls.dispose();
+    this.onPick = this.onFocusChange = () => {};
+    this.focused = null;
+    this.clearMarks();
+    const materials = new Set<THREE.Material>([this.surface]);
+    for (const layer of this.model?.layers.values() ?? []) for (const mesh of layer) {
+      motionSkin.get(mesh.geometry)?.dispose();
+      mesh.geometry.dispose();
+      for (const mat of [mesh.material].flat()) materials.add(mat);
+    }
+    materials.forEach(m => m.dispose());
+    this.scene.clear();
+    this.renderer.dispose();
   }
 
   private surface = skinMaterial();
@@ -238,17 +277,18 @@ export class Viewer {
   // ---------- taps ----------
   private stopTap = false;
   private listenTaps() {
+    const opts = { signal: this.lifetime.signal };
     const down = new Map<number, { x: number; y: number; t: number }>();
     let multi = false, moved = false;
     this.canvas.addEventListener("pointerdown", (e) => {
       if (down.size === 0) { multi = false; moved = false; }
       down.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
       if (down.size > 1) multi = true;
-    });
+    }, opts);
     this.canvas.addEventListener("pointermove", (e) => {
       const d = down.get(e.pointerId);
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP_PX) moved = true;
-    });
+    }, opts);
     const up = (e: PointerEvent, cancelled: boolean) => {
       const d = down.get(e.pointerId);
       down.delete(e.pointerId);
@@ -258,8 +298,8 @@ export class Viewer {
       const pick = this.pickAt(e.clientX - r.left, e.clientY - r.top);
       if (pick) this.addMark(pick);
     };
-    this.canvas.addEventListener("pointerup", (e) => up(e, false));
-    this.canvas.addEventListener("pointercancel", (e) => up(e, true));
+    this.canvas.addEventListener("pointerup", (e) => up(e, false), opts);
+    this.canvas.addEventListener("pointercancel", (e) => up(e, true), opts);
   }
 
   pickAt(x: number, y: number): Pick | null {
@@ -398,7 +438,7 @@ export class Viewer {
       this.styleMark(i, m);
       if (m.to) { const t = this.locationToWorld(m.to); if (t) this.addLink(w.point, t.point, w.normal, t.normal); }
     }
-    this.dirty = true;
+    this.applyLayers();
   }
   /** Render the body with the given marks from an azimuth (0 = front, PI = back) to a PNG data URL. The on-screen state is restored after. */
   snapshot(marks: Mark[], azimuth: number, w = 600, h = 900): string {
@@ -450,6 +490,7 @@ export class Viewer {
   setReducedMotion(on: boolean) { this.reducedMotion = on; if (on) { if (this.tween) this.travel(this.tween.to,this.tween.tTo,false); if (this.turn) this.faceAzimuth(this.turn.end); } this.dirty = true; }
 
   // Project a world point to canvas CSS pixels (for tests and overlays).
+  screenOf(x: number, y: number, z: number) { return this.project(new THREE.Vector3(x, y, z)); }
   project(p: THREE.Vector3) {
     const v = p.clone().project(this.camera);
     return { x: (v.x + 1) / 2 * this.canvas.clientWidth, y: (1 - v.y) / 2 * this.canvas.clientHeight };

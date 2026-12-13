@@ -417,3 +417,27 @@ textarea.field { resize: vertical; min-height: 56px; }
     transparent calc(100% - var(--stage-bottom)));
 }
 .zoomed .finishes { background:#0c1f38b8; border-radius:25px; }
+
+/* Keep a measurable stage during startup, but expose no dead 3D controls. */
+html:not([data-renderer="ready"]) #scene { visibility:hidden; pointer-events:none; }
+html:not([data-renderer="ready"]):not([data-renderer="starting"]) :is(.view-dock,.finishes,.compact,.hint,.layer-row,.halo,.readout,.shape-row) { display:none; }
+html:not([data-records="ready"]) .panel { display:none; }
+.recovery {
+  position:absolute; top:41%; left:50%; transform:translate(-50%,-50%);
+  width:min(340px,calc(100% - 32px)); text-align:center; color:var(--ink);
+}
+.recovery .status {
+  position:static; transform:none; white-space:normal; font-size:16px;
+  font-weight:600; color:#e8f6ff; letter-spacing:0;
+}
+.recovery p { margin:10px auto 20px; color:#bfd2e5; line-height:1.5; text-wrap:balance; }
+.recovery .row { justify-content:center; flex-wrap:wrap; }
+.recovery button { min-height:44px; background:#182b44; color:#d9ebfc; border:1px solid #55728b; }
+.recovery .primary { background:#a5eee5; color:#0c2b3e; border-color:transparent; }
+.print-doc .tl { max-width:100%; height:auto; }
+button[disabled] { opacity:.55; cursor:default; }
+@media (min-width:760px) { .recovery { left:calc(50% - 210px); width:min(340px,calc(100% - 460px)); top:50%; } }
+@media (max-height:540px) {
+  html:not([data-renderer="ready"]):not([data-renderer="starting"]) #app { overflow-y:auto; }
+  html:not([data-renderer="ready"]):not([data-renderer="starting"]) #app > :is(.top,.recovery,.dock) { position:relative; inset:auto; transform:none; margin:12px auto; }
+}
