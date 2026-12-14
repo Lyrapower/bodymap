@@ -10,7 +10,7 @@ This project uses the Developer Certificate of Origin (https://developercertific
 git commit -s -m "Add reduced-motion toggle"
 ```
 
-That appends `Signed-off-by: Your Name <you@example.com>`, which says you have the right to submit the code and agree to the project license (AGPL-3.0). A bot checks every PR for it.
+That appends `Signed-off-by: Your Name <you@example.com>`, which says you have the right to submit the code and agree to the project license (AGPL-3.0 with the additional terms in [NOTICE.md](NOTICE.md)). A bot checks every PR for it.
 
 ## 2. The two rules that are not negotiable
 
