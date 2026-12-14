@@ -1,8 +1,19 @@
 {
+  "records.loading": {"en":"Opening local records…","zh":"正在打开本地记录…"},
+  "records.failed": {"en":"Local records could not be read. Check browser storage access and reload.","zh":"暂时无法读取本地记录。请检查浏览器的存储权限后重新加载。"},
+  "records.available": {"en":"You can still add entries, review your history and save a backup on this device.","zh":"你仍可在这台设备上新增记录、查看历史或导出备份。"},
   "body.unavailable": {"en":"3D view unavailable","zh":"暂时无法显示 3D 视图"},
   "body.lost": {"en":"3D view interrupted","zh":"3D 视图已中断"},
   "body.retry": {"en":"Retry 3D","zh":"重试 3D"},
-  "records.failed": {"en":"Could not open local records","zh":"暂时无法读取本机记录"},
+  "body.reload": {"en":"Reload page","zh":"重新加载页面"},
   "tab.history.open": {"en":"Open history","zh":"查看历史记录"},
+  "backup.writeFailed": {"en":"Could not restore. Check device storage and try again.","zh":"恢复未成功，请检查设备存储空间后再试。"},
+  "view.compact": {"en":"More space for the body","zh":"放大身体区域"},
+  "view.focusMark": {"en":"Focus on last mark","zh":"聚焦最后一个标记"},
+  "view.flip": {"en":"180° · Switch front and back","zh":"180° · 切换正面和背面"},
+  "surface.title": {"en":"Surface finish","zh":"表面质感"},
+  "surface.tide": {"en":"Tide","zh":"潮汐"},
+  "surface.lines": {"en":"Contour","zh":"等高线"},
+  "surface.pearl": {"en":"Porcelain","zh":"白瓷"},
   "_note": "Strings the app needs that core/i18n/ui.json does not have yet. Owner of the final text: 钉 (core). Move into core/i18n/ui.json, then delete from here. The app test fails if a key exists in both, or if any value hits core FORBIDDEN."
 }

@@ -2,12 +2,13 @@
 // (empty data, open episodes, long text, 1000 records, bad imports, 12-mark cap). Real build, real browser, touch input.
 // Run after `npm run build`:  node e2e/d1.e2e.mjs
 import { preview } from "vite";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { FORBIDDEN } from "../../core/export/export.mjs";
+import { importBackup, assertRecordsEqual, storedRecords } from "./import-backup.mjs";
 
-const OUT = new URL("./out/", import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
-const SCRATCH = new URL("./out/_tmp/", import.meta.url).pathname; mkdirSync(SCRATCH, { recursive: true });
+const OUT = new URL(process.env.E2E_ENGINE === "webkit" ? "./out/wk-playwright/" : "./out/", import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const SCRATCH = OUT + "_tmp/"; mkdirSync(SCRATCH, { recursive: true });
 const ui = JSON.parse(readFileSync(new URL("../../core/i18n/ui.json", import.meta.url)));
 const fixtures = JSON.parse(readFileSync(new URL("../../core/fixtures/sample_records.json", import.meta.url)));
 const launch = { executablePath: process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-background-networking", "--no-first-run"] };
@@ -18,7 +19,8 @@ const watchdog = setTimeout(() => { console.log("FAIL watchdog: e2e did not fini
 
 const server = await preview({ root: new URL("..", import.meta.url).pathname, preview: { port: 4174, strictPort: false, host: "127.0.0.1" }, logLevel: "error" });
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ ...launch, timeout: 30000 });
+const useWebKit = process.env.E2E_ENGINE === "webkit";
+const browser = useWebKit ? await webkit.launch() : await chromium.launch({ ...launch, timeout: 30000 });
 const forbidden = (txt) => FORBIDDEN.filter((re) => re.test(txt)).map(String);
 
 try {
@@ -77,16 +79,30 @@ try {
   {
     await page.evaluate(() => window.__bodymap.viewer.frameView("full", true)); // same tween the panel re-fit uses
     const c = await page.evaluate(() => window.__bodymap.screenOf(0, 1.0, 0.1));
-    const cdp = await page.context().newCDPSession(page);
-    const tp = (x, y) => [{ x, y, radiusX: 3, radiusY: 3, force: 1, id: 1 }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(c.x, c.y) });
-    for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(c.x + i * 14, c.y) });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    if (useWebKit) {
+      await page.mouse.move(c.x,c.y);
+      await page.mouse.down();
+      await page.mouse.move(c.x+112,c.y,{steps:8});
+      await page.mouse.up();
+    } else {
+      const cdp = await page.context().newCDPSession(page);
+      const tp = (x, y) => [{ x, y, radiusX: 3, radiusY: 3, force: 1, id: 1 }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(c.x, c.y) });
+      for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(c.x + i * 14, c.y) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
     const az = () => page.evaluate(() => { const v = window.__bodymap.viewer; const d = v.camera.position.clone().sub(v.controls.target); return Math.atan2(d.x, d.z); });
     // the controls have inertia: let the turn finish (two readings 100 ms apart agree) before taking it as "turned".
     // If the re-frame undid the turn, it is back near 0 by then and the first condition fails.
     let turned = await az();
-    for (let i = 0; i < 40; i++) { await sleep(100); const a = await az(); if (Math.abs(a - turned) < 0.002) break; turned = a; }
+    for (let i = 0; i < 40; i++) {
+      // A slow compositor can give two identical wall-clock samples without
+      // ever advancing the controls. Sample distinct animation frames.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const a = await az();
+      if (Math.abs(a - turned) < 0.002) break;
+      turned = a;
+    }
     await sleep(1200); const later = await az();
     ok("2 a turn during the re-frame animation is kept", Math.abs(turned) > 0.05 && Math.abs(later - turned) < 0.2, `turned=${turned.toFixed(3)} later=${later.toFixed(3)}`);
     await page.evaluate(() => window.__bodymap.viewer.faceAzimuth(0));
@@ -168,8 +184,11 @@ try {
   await page.locator(".sheet.in .hidden-file").setInputFiles(bkPath); await sleep(500);
   ok("8 importing again skips duplicates", (await all()).filter((r) => r.id.startsWith("a1b2c3d4")).length === 6 && (await page.locator(".toast").innerText()).includes(ui["backup.skipped"].zh));
   await tab("tab.timeline");
+  // The tab may still be mounting after the transition on a busy renderer.
+  // Wait for the chart, never the expected dot count.
+  await page.locator(".sheet.in svg.tl").waitFor({state:"visible",timeout:5000});
   const dots = await page.locator(".sheet.in .tl .dot").count();
-  ok("8 timeline draws one dot per mark", dots >= 6, String(dots));
+  ok("8 timeline draws one dot per mark", dots === 6, String(dots));
   ok("8 timeline shows a gap label", (await page.locator(".sheet.in").innerText()).includes(ui["timeline.gap"].zh));
   ok("8 timeline has no connecting lines (dots only)", (await page.locator(".sheet.in .tl path, .sheet.in .tl polyline").count()) === 0);
   await page.locator(".sheet.in .tl .dot").first().click(); await sleep(400);
@@ -234,10 +253,13 @@ try {
   // 11. 1000 records, long text, all open, 12-mark cap
   const many = SCRATCH + "many.json";
   const mk = (i) => ({ schema_version: "1.0", id: `many-${String(i).padStart(6, "0")}-xx`, kind: "episode", created_at: new Date(2025, 0, 1 + (i % 300), i % 24).toISOString(), started_at: new Date(2025, 0, 1 + (i % 300), i % 24).toISOString(), ended_at: null, note: "n".repeat(2000), marks: Array.from({ length: 12 }, (_, k) => ({ location: { part_id: k % 2 ? "deltoid" : "rectus_femoris", side: k % 3 ? "left" : "right", local: [0.5, 0.5, 0.5], depth: "skin" }, shape: "point", intensity: i % 11, note: "m".repeat(500) })), mind: { stress: i % 11, mood: null, sleep_hours: (i % 29) / 2 } });
-  writeFileSync(many, JSON.stringify({ format: "bodymap-backup", schema_version: "1.0", exported_at: "x", records: Array.from({ length: 1000 }, (_, i) => mk(i)) }));
-  const tImp = Date.now();
-  await page.locator(".sheet.in .hidden-file").setInputFiles(many); await sleep(800);
-  ok("11 1000 records imported", (await all()).filter((r) => r.id.startsWith("many-")).length === 1000, `${Date.now() - tImp} ms`);
+  const expectedMany = Array.from({ length: 1000 }, (_, i) => mk(i));
+  writeFileSync(many, JSON.stringify({ format: "bodymap-backup", schema_version: "1.0", exported_at: "x", records: expectedMany }));
+  const importMs = await importBackup(page, many, `${ui["backup.imported"].zh} 1000`);
+  const importedMany = (await all()).filter(r => r.id.startsWith("many-"));
+  ok("11 1000 records imported", importedMany.length === 1000, `${importMs} ms`);
+  assertRecordsEqual(importedMany, expectedMany, "11 imported records");
+  assertRecordsEqual((await storedRecords(page)).filter(r => r.id.startsWith("many-")), expectedMany, "11 committed records");
   let t1 = Date.now(); await tab("tab.history"); const nCards = await page.locator(".sheet.in .card").count();
   ok("11 history renders 1000+ cards", nCards >= 1000, `${nCards} cards in ${Date.now() - t1} ms`);
   t1 = Date.now(); await tab("tab.timeline"); const nDots = await page.locator(".sheet.in .tl .dot").count();

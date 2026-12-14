@@ -17,8 +17,8 @@ varying vec2 vUv;
 void main() {
   float r = length(vUv);
   if (r > 1.0) discard;
-  float core = smoothstep(0.17, 0.11, r);
-  float coreRing = smoothstep(0.22, 0.18, r) - smoothstep(0.18, 0.14, r);
+  float core = 1.0 - smoothstep(0.11, 0.17, r);
+  float coreRing = smoothstep(0.13, 0.18, r) - smoothstep(0.18, 0.245, r);
   float haloR = 0.42 + 0.22 * uBreath;
   float halo = exp(-pow(r / haloR, 2.0) * 2.2) * (0.20 + 0.16 * uBreath);
   float ring = 0.0;
@@ -26,9 +26,9 @@ void main() {
     float rr = 0.22 + 0.74 * uRipple;
     ring = (smoothstep(rr - 0.05, rr, r) - smoothstep(rr, rr + 0.03, r)) * (1.0 - uRipple) * 0.38;
   }
-  float a = max(core * 0.92, max(halo, ring)) + coreRing * 0.35;
+  float a = max(core * 0.92, max(halo, ring)) + coreRing * 0.93;
   a = min(1.0, a * uPresence * uLand);
-  vec3 c = mix(uColor, vec3(1.0), coreRing * 0.65);
+  vec3 c = mix(uColor, vec3(1.0), coreRing * 0.92);
   gl_FragColor = vec4(c, a);
 }`;
 

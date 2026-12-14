@@ -1,0 +1,50 @@
+// After smoothing, lossless, build-only transform for the static Z-Anatomy export. Do not reorder
+// triangles (even cyclically). Verify every view before replacing the dist copy.
+import { readFileSync, writeFileSync } from "node:fs";
+import { MeshoptEncoder as E, MeshoptDecoder as D } from "meshoptimizer";
+import { strict as assert } from "node:assert";
+import { smoothSurface } from "./surface.mjs";
+const ext = "EXT_meshopt_compression";
+const file = "dist/model/body.glb";
+const src = readFileSync(file);
+const end = 20 + src.readUInt32LE(12);
+const doc = JSON.parse(src.subarray(20, end));
+assert.equal(doc.buffers.length, 1);
+assert.equal(doc.buffers[0].uri, undefined);
+assert.equal(doc.buffers[0].byteLength, src.length - end - 8);
+await Promise.all([E.ready, D.ready]);
+const overrides = smoothSurface(doc,src.subarray(end+8));
+let size = 0;
+const chunks = [];
+for (const [i, view] of doc.bufferViews.entries()) {
+  const access = doc.accessors.find(a => a.bufferView === i);
+  if (overrides.has(i)) view.byteLength = overrides.get(i).length;
+  const count = access.count, stride = view.byteLength / count;
+  const mode = view.target === 34963 ? "INDICES" : "ATTRIBUTES";
+  const offset = end + 8 + (view.byteOffset ?? 0);
+  const raw = overrides.get(i) ?? src.subarray(offset, offset + view.byteLength);
+  const bytes = E.encodeGltfBuffer(raw, count, stride, mode, 0);
+  const check = new Uint8Array(raw.length);
+  D.decodeGltfBuffer(check, count, stride, bytes, mode);
+  assert(raw.equals(check), 'round trip failed at view ' + i);
+  view.buffer = 1;
+  view.extensions = { [ext]: { buffer:0, byteOffset:size, byteLength:bytes.length, byteStride:stride, count, mode } };
+  const pad = Buffer.alloc((4 - bytes.length % 4) % 4);
+  chunks.push(bytes, pad);
+  size += bytes.length + pad.length;
+}
+doc.extensionsRequired = [...(doc.extensionsRequired ?? []), ext];
+doc.extensionsUsed = [...(doc.extensionsUsed ?? []), ext];
+doc.buffers[0].extensions = { [ext]: { fallback:true } };
+doc.buffers.unshift({byteLength:size});
+const json = Buffer.from(JSON.stringify(doc));
+const spaces = Buffer.alloc((4-json.length%4)%4,32);
+const header = Buffer.from(src.subarray(0,20));
+header.writeUInt32LE(28 + json.length + spaces.length + size,8);
+header.writeUInt32LE(json.length + spaces.length,12);
+const bin = Buffer.from(src.subarray(end,end+8));
+bin.writeUInt32LE(size);
+const packed = Buffer.concat([header,json,spaces,bin,...chunks]);
+assert(packed.length < src.length);
+writeFileSync(file,packed);
+console.log('Verified', doc.bufferViews.length, 'views:', src.length, '->', packed.length);

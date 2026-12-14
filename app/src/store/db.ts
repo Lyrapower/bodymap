@@ -1,6 +1,6 @@
 // Local storage of records. IndexedDB, append-only (put never overwrites a different id).
 // No network, no account. If IndexedDB is unavailable (some private windows), falls back to localStorage.
-import { looksLikeRecord, type Rec } from "../records";
+import { looksLikeRecord, type Location, type Rec } from "../records";
 
 const DB = "bodymap", STORE = "records", LS = "bodymap.records";
 
@@ -30,8 +30,13 @@ function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, run: (s: IDBObjectStor
     t.onabort = () => reject(t.error);
   });
 }
-const lsRead = (): Rec[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch { return []; } };
-const lsWrite = (rs: Rec[]) => { try { localStorage.setItem(LS, JSON.stringify(rs)); } catch { /* full or blocked */ } };
+function lsRead(): Rec[] {
+  const rows: unknown = JSON.parse(localStorage.getItem(LS) ?? "[]");
+  if (!Array.isArray(rows) || !rows.every(looksLikeRecord)) throw Error("Unreadable local records");
+  return rows;
+}
+// Let quota and access errors reject the write before state reports success.
+const lsWrite = (rs: Rec[]) => localStorage.setItem(LS, JSON.stringify(rs));
 
 export const store = {
   async all(): Promise<Rec[]> {
@@ -65,12 +70,23 @@ export function chainOf(all: Rec[], id: string): string[] {
 }
 
 export interface Backup { format: "bodymap-backup"; schema_version: "1.0"; exported_at: string; app_version?: string; locale?: "zh" | "en"; region?: "CN" | "US" | "other"; records: Rec[] }
+function validPoint(p: Location) {
+  return p && typeof p.part_id === "string" && /^[a-z0-9]+(_[a-z0-9]+)*$/.test(p.part_id)
+    && ["left","right","midline"].includes(p.side)
+    && ["skin","muscle","bone","deep"].includes(p.depth)
+    && Array.isArray(p.local) && p.local.length === 3
+    && p.local.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
+}
 export function parseBackup(text: string): Backup | null {
   let j: unknown;
   try { j = JSON.parse(text); } catch { return null; }
   if (!j || typeof j !== "object") return null;
   const b = j as Record<string, unknown>;
   if (b.format !== "bodymap-backup" || b.schema_version !== "1.0" || !Array.isArray(b.records)) return null;
-  const records = (b.records as unknown[]).filter(looksLikeRecord);
+  const records = (b.records as unknown[]).filter(looksLikeRecord).filter(r =>
+    !r.marks || r.marks.every(m => validPoint(m.location)
+      && (m.to === undefined || validPoint(m.to))
+      && (m.radius === undefined || (Number.isFinite(m.radius) && m.radius >= 0 && m.radius <= 1))));
+  if (b.records.length && !records.length) return null;
   return { format: "bodymap-backup", schema_version: "1.0", exported_at: String(b.exported_at ?? ""), records };
 }

@@ -8,7 +8,7 @@ import { state } from "../state";
 import { openSheet, closeSheet, closeAllSheets } from "./sheet";
 import { openEpisodeDetails, openVisitForm, deptLabel, descLabel } from "./forms";
 
-export interface HistoryHooks { canShowBody: () => boolean; partLabel: (id: string) => string; showOnBody: (r: Rec) => void }
+export interface HistoryHooks { canShow: () => boolean; partLabel: (id: string) => string; showOnBody: (r: Rec) => void }
 
 export function buildHistory(hooks: HistoryHooks): HTMLElement {
   const list = h("div", { class: "hist" });
@@ -78,8 +78,11 @@ export function openDetail(r: Rec, hooks: HistoryHooks) {
 
   const actions = h("section", { class: "actions row-actions" });
   if (live.kind === "episode") {
-    const show = btn("on_body", () => { closeAllSheets(); hooks.showOnBody(live); }, "btn primary");
-    show.disabled = !hooks.canShowBody();
+    const show = btn("on_body", () => {
+      if (!hooks.canShow()) return;
+      closeAllSheets(); hooks.showOnBody(live);
+    }, "btn primary");
+    show.disabled = !hooks.canShow();
     actions.append(show);
     actions.append(btn("edit", () => openEpisodeDetails(live), "btn"));
   } else if (live.kind === "visit") actions.append(btn("edit", () => openVisitForm(live), "btn"));

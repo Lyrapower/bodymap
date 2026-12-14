@@ -114,11 +114,14 @@ export function openMore(hooks: ExportHooks) {
   const file = h("input", { type: "file", accept: "application/json,.json", class: "hidden-file", "aria-label": t("import.backup"), "data-t-aria": "import.backup" }) as HTMLInputElement;
   file.addEventListener("change", async () => {
     const f = file.files?.[0]; if (!f) return;
-    const b = parseBackup(await f.text());
-    if (!b) { toast(t("backup.bad")); file.value = ""; return; }
-    const { added, skipped } = await state.importRecords(b.records);
-    toast(`${t("backup.imported")} ${added}${skipped ? ` · ${skipped} ${t("backup.skipped")}` : ""}`);
-    file.value = "";
+    try {
+      const b = parseBackup(await f.text());
+      if (!b) { toast(t("backup.bad")); return; }
+      const { added, skipped } = await state.importRecords(b.records);
+      toast(`${t("backup.imported")} ${added}${skipped ? ` · ${skipped} ${t("backup.skipped")}` : ""}`);
+    } catch {
+      toast(t("backup.writeFailed"));
+    } finally { file.value = ""; }
   });
   const body = h("div", { class: "form more" },
     h("section", {}, tx("export", "h3"),

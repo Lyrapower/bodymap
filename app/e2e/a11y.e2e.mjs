@@ -56,15 +56,22 @@ for (const locale of ["en-US", "zh-CN"]) {
     ok(`${locale} ${screen}: no critical/serious axe violations`, bad.length === 0, bad.join("; "));
     const small = await page.evaluate(() => {
       const top = [...document.querySelectorAll(".sheet.in")].pop() || null;   // only what is in front can be touched
-      return [...document.querySelectorAll(".chip, .btn, .tab, .back")]
-        .filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.top > 22 && b.bottom < innerHeight - 22 && getComputedStyle(e).visibility !== "hidden"
+      const pane = top?.querySelector(".sheet-body");
+      const initial = pane?.scrollTop;
+      const failures = [...document.querySelectorAll(".chip, .btn, .tab, .back, [data-finish]")]
+        .filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (pane?.contains(e) || (b.top > 22 && b.bottom < innerHeight - 22)) && getComputedStyle(e).visibility !== "hidden"
           && (!top || top.contains(e) || e.closest(".tabs")); })
         .filter((e) => {
+          // Test every row, including those below the fold. A partially scrolled
+          // row must be fully reachable without hitting the fixed tabs.
+          if (pane?.contains(e)) e.scrollIntoView({block:"center",behavior:"instant"});
           const b = e.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
           const hits = [cy - 21, cy + 21].map((y) => { const t = document.elementFromPoint(cx, y); return !!t && (t === e || e.contains(t)); });
           return !hits.every(Boolean);
         })
         .map((e) => `${(e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().height)}px`);
+      if (pane) pane.scrollTop = initial;
+      return failures;
     });
     ok(`${locale} ${screen}: every chip/button/tab hits ≥44px tall`, small.length === 0, small.slice(0, 8).join(", "));
   };

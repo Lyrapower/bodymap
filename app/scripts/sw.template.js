@@ -6,7 +6,9 @@ const SCOPE = self.registration.scope;
 const PREFIX = "relae-" + SCOPE + "#";
 const CACHE = PREFIX + VERSION;
 const INDEX = new URL("index.html", SCOPE).href;
-const optional = f => f.startsWith("model/");
+const hasIndex = FILES.some(f => /^assets\/index-.*\.js$/.test(f));
+const optional = f => f.startsWith("model/") ||
+  (hasIndex && f.endsWith(".js") && !f.startsWith("assets/index-"));
 const VIEW = new Map(FILES.filter(optional).map(f => [new URL(f, SCOPE).href, f]));
 
 function asset(file, signal) {

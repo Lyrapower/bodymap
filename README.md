@@ -59,6 +59,13 @@ A location is stored relative to the body part (its left/right side and a positi
 
 The 3D body is derived from [Z-Anatomy](https://github.com/Z-Anatomy) (itself from BodyParts3D), CC BY-SA 4.0. `assets/model/export_zanatomy.py` exports it with Blender into one 12.4 MiB `body.glb`: 573 muscle parts (with their fascia and tendon sheaths), 222 bone parts and a skin shell, about 506k triangles. [`assets/model/CHANGES.md`](assets/model/CHANGES.md) records every change made to the model.
 
+The production build ships a 7.04 MiB meshopt GLB with an offline decoder.
+The viewer draws one mesh per visible layer. A triangle range maps each hit
+back to its original node. The swatches on the left change only the skin
+finish. Choose Reduce motion to stop the light sweep.
+
+![Portrait previews of Tide, Contour and Porcelain](docs/surfaces.webp)
+
 ## Run
 
 ```
@@ -75,6 +82,9 @@ Open it in Safari on a phone and add it to the home screen. The records stay in 
 node core/tests/run.mjs                      # data rules, exports, routing, no words of judgement in the strings
 cd app && npm run build && npm test          # types, unit tests
 npm run e2e && npm run e2e:d1                # real browser on a phone viewport: taps, forms, storage, exports, 1000-record and bad-import cases
+node e2e/model-integrity.mjs                 # compare all deployed triangle corners to the source GLB
+node e2e/portrait.mjs                        # draw counts and previews, set CHROMIUM_PATH if needed
+E2E_ENGINE=webkit npm run e2e:d1             # portable WebKit via Playwright, pointer drag
 npm run e2e:offline                          # first visit online, then the network is cut: the body and saved records still load
 npm run e2e:webkit                           # the same in WebKit (Safari's engine), with touch input; needs WebKitGTK + WebKitWebDriver
 ```
@@ -85,7 +95,7 @@ Records are plain JSON. See [`core/schema/README.md`](core/schema/README.md). Th
 
 ## Roadmap
 
-- Faster on older phones: draw each layer as one mesh instead of one per part
+- Measure first draw, sustained frame rate and peak memory on older phones
 - An organ layer, so "deep" marks have something to land on
 - More languages for the body part names and the exports
 
@@ -102,3 +112,17 @@ Built with Claude (Anthropic).
 ## More by Lyrapower
 
 Playable in the browser: [蟒行记 MangXingJi](https://lyrapower.github.io/Lyrapower/mangxingji/) (learn Python in five-minute sessions) · [地球Online · 玩家指南](https://lyrapower.github.io/Lyrapower/earth-online-guide/) (seven Chinese classics, bilingual, narrated) · [Night Shift · 港城夜班](https://lyrapower.github.io/Lyrapower/night-shift/) · [all works](https://lyrapower.github.io/Lyrapower/)
+
+### Single-file desktop preview
+
+From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
+Open RELAE.html in a WebGL 2 desktop browser. No server or network is needed.
+The file includes its own model and labels. It does not contain saved records.
+File URL storage varies across browsers and may change when moving a file.
+Use sample entries for preview and back up any records before changing builds.
+The hosted PWA remains the supported route on a phone.
+
+Run `node e2e/orbit.mjs` after building to measure 240 frames on a 390×844
+viewport and check that detail returns after motion. `node e2e/portable.mjs`
+exercises the file directly with networking disabled. Both require Playwright
+Chromium or CHROMIUM_PATH pointing at a compatible Chromium executable.
