@@ -5,6 +5,7 @@ import { preview } from "vite";
 import { chromium, webkit } from "playwright-core";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { FORBIDDEN } from "../../core/export/export.mjs";
+import { importBackup, assertRecordsEqual, storedRecords } from "./import-backup.mjs";
 
 const OUT = new URL(process.env.E2E_ENGINE === "webkit" ? "./out/wk-playwright/" : "./out/", import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const SCRATCH = OUT + "_tmp/"; mkdirSync(SCRATCH, { recursive: true });
@@ -252,10 +253,13 @@ try {
   // 11. 1000 records, long text, all open, 12-mark cap
   const many = SCRATCH + "many.json";
   const mk = (i) => ({ schema_version: "1.0", id: `many-${String(i).padStart(6, "0")}-xx`, kind: "episode", created_at: new Date(2025, 0, 1 + (i % 300), i % 24).toISOString(), started_at: new Date(2025, 0, 1 + (i % 300), i % 24).toISOString(), ended_at: null, note: "n".repeat(2000), marks: Array.from({ length: 12 }, (_, k) => ({ location: { part_id: k % 2 ? "deltoid" : "rectus_femoris", side: k % 3 ? "left" : "right", local: [0.5, 0.5, 0.5], depth: "skin" }, shape: "point", intensity: i % 11, note: "m".repeat(500) })), mind: { stress: i % 11, mood: null, sleep_hours: (i % 29) / 2 } });
-  writeFileSync(many, JSON.stringify({ format: "bodymap-backup", schema_version: "1.0", exported_at: "x", records: Array.from({ length: 1000 }, (_, i) => mk(i)) }));
-  const tImp = Date.now();
-  await page.locator(".sheet.in .hidden-file").setInputFiles(many); await sleep(800);
-  ok("11 1000 records imported", (await all()).filter((r) => r.id.startsWith("many-")).length === 1000, `${Date.now() - tImp} ms`);
+  const expectedMany = Array.from({ length: 1000 }, (_, i) => mk(i));
+  writeFileSync(many, JSON.stringify({ format: "bodymap-backup", schema_version: "1.0", exported_at: "x", records: expectedMany }));
+  const importMs = await importBackup(page, many, `${ui["backup.imported"].zh} 1000`);
+  const importedMany = (await all()).filter(r => r.id.startsWith("many-"));
+  ok("11 1000 records imported", importedMany.length === 1000, `${importMs} ms`);
+  assertRecordsEqual(importedMany, expectedMany, "11 imported records");
+  assertRecordsEqual((await storedRecords(page)).filter(r => r.id.startsWith("many-")), expectedMany, "11 committed records");
   let t1 = Date.now(); await tab("tab.history"); const nCards = await page.locator(".sheet.in .card").count();
   ok("11 history renders 1000+ cards", nCards >= 1000, `${nCards} cards in ${Date.now() - t1} ms`);
   t1 = Date.now(); await tab("tab.timeline"); const nDots = await page.locator(".sheet.in .tl .dot").count();

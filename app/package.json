@@ -12,7 +12,7 @@
     "e2e": "node e2e/d0.e2e.mjs && node e2e/recovery.e2e.mjs && node e2e/turn.mjs && node --experimental-strip-types e2e/refinement.mjs && node e2e/detail.mjs && node e2e/orbit.mjs && node scripts/portable.mjs && node e2e/portable.mjs",
     "model:placeholder": "node scripts/make-placeholder.mjs",
     "e2e:webkit": "e2e/run-webkit.sh 390x844 full && e2e/run-webkit.sh 375x667 layout && e2e/run-webkit.sh 390x844 d1",
-    "e2e:d1": "node e2e/d1.e2e.mjs",
+    "e2e:d1": "node e2e/d1.e2e.mjs && node e2e/import.e2e.mjs",
     "e2e:recovery": "node scripts/portable.mjs && node e2e/repro.mjs --fixed && node e2e/records-only.mjs && node e2e/context-recovery.mjs && node e2e/part-recovery.mjs && node e2e/boundaries.mjs && node e2e/offline-recovery.mjs && node e2e/offline-recovery.mjs --no-webgl && node e2e/offline-recovery.mjs --runtime",
     "e2e:all": "npm run e2e && npm run e2e:d1 && npm run e2e:a11y && npm run e2e:offline && npm run e2e:recovery",
     "shots": "node e2e/shots.mjs",
