@@ -119,6 +119,10 @@ body {
   text-align: center; color: var(--faint); font-size: 11px; line-height: 1.5; pointer-events: none;
 }
 .foot-note p { margin: 0; }
+.project-credit { text-align: right; }
+.project-home { pointer-events: auto; color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 24px; }
+.project-about { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.project-home:focus-visible, .project-about:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .reduced *, .reduced *::after { animation: none !important; transition: none !important; }
 

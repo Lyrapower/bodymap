@@ -86,6 +86,14 @@ for (const locale of ["en-US", "zh-CN"]) {
   await page.locator(".sheet.in .back").last().click(); await sleep(500);
   await page.locator('.tab[data-t="tab.more"]').click(); await sleep(500);
   await page.locator(".sheet.in .hidden-file").setInputFiles(backupPath); await sleep(3500);
+  const project = page.locator(".sheet.in .project-about");
+  await project.scrollIntoViewIfNeeded();
+  ok(`${locale} More: accessible opt-in GitHub link`, await project.evaluate(a => {
+    const r = a.getBoundingClientRect();
+    return a.href === "https://github.com/Lyrapower/bodymap" && a.target === "_blank" &&
+      a.relList.contains("noreferrer") && r.height >= 44 &&
+      document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === a;
+  }));
   await check("more");
   await page.locator('.tab[data-t="tab.timeline"]').click(); await sleep(1500); await still();
   await check("timeline");

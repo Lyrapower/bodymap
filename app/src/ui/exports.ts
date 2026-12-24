@@ -2,7 +2,7 @@
 import { doctorView, selfView } from "../../../core/export/export.mjs";
 import { route } from "../../../core/routing/routing.mjs";
 import { t, getLocale, setLocale, type Locale } from "../i18n";
-import { h, tx, btn, chip, setPressed, refreshText } from "../dom";
+import { h, tx, btn, chip, setPressed, refreshText, projectLink } from "../dom";
 import { fmtDate, fmtDateTime, fmtDuration, sep, dateRange } from "../format";
 import { isoLocal, type Rec, type Mark } from "../records";
 import { state, type Region } from "../state";
@@ -137,7 +137,7 @@ export function openMore(hooks: ExportHooks) {
       h("div", { class: "kv" }, tx("version", "span", { class: "k" }), h("span", { class: "v" }, hooks.version)),
       h("div", { class: "kv" }, tx("model", "span", { class: "k" }), h("span", { class: "v" }, hooks.modelVersion())),
       h("div", { class: "kv" }, tx("records_count", "span", { class: "k" }), h("span", { class: "v" }, String(state.effective.length))),
-      tx("license", "p", { class: "muted" }), tx("built_with", "p", { class: "muted" })));
+      tx("license", "p", { class: "muted" }), projectLink("project.support", "project-about"), tx("project.note", "p", { class: "muted" }), tx("built_with", "p", { class: "muted" })));
   openSheet("tab.more", body);
   refreshText(body);
 }

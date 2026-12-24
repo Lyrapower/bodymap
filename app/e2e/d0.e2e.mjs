@@ -90,6 +90,16 @@ try {
   ok("footer line 1 (footer.record_only)", footer.includes(ui["footer.record_only"].zh));
   ok("footer line 2 (footer.emergency)", footer.includes(ui["footer.emergency"].zh));
   ok("built with line", (await page.locator(".built").innerText()) === ui["built_with"].zh);
+  const homeSource = page.locator(".project-home");
+  ok("Chinese project link is visible and localized", await homeSource.isVisible() && (await homeSource.innerText()) === pending["project.source"].zh);
+  ok("Project link is actionable, fixed, and private", await homeSource.evaluate(a => {
+    const r = a.getBoundingClientRect();
+    return a.href === "https://github.com/Lyrapower/bodymap" && a.target === "_blank" &&
+      a.relList.contains("noopener") && a.relList.contains("noreferrer") &&
+      a.referrerPolicy === "no-referrer" && r.height >= 24 &&
+      document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === a;
+  }));
+  ok("No project network request before explicit click", requests.every(u => !u.includes("github.com/Lyrapower/bodymap")));
   ok("no anthropic logo / image assets", (await page.locator("img, svg").count()) === 0);
 
   // the body re-frames with a tween; with ~0.5 M triangles in software GL a frame can take 100+ ms, so wait for the tween itself
@@ -239,6 +249,7 @@ try {
   // M/N. language and forbidden words
   const zhText = await page.locator("body").innerText();
   await page.locator(".lang").click(); await sleep(200);
+  ok("Project link and title switch to English", (await homeSource.innerText()) === pending["project.source"].en && (await page.title()) === pending["project.title"].en);
   ok("M html lang switches to en", (await page.evaluate(() => document.documentElement.lang)) === "en");
   const enText = await page.locator("body").innerText();
   ok("M footer in en", enText.includes(ui["footer.record_only"].en) && enText.includes(ui["footer.emergency"].en));
