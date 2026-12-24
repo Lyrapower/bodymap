@@ -1,4 +1,8 @@
 {
+  "project.title": { "zh": "RELAE · 3D 身体记录", "en": "RELAE · 3D Bodymap and symptom journal" },
+  "project.source": { "zh": "GitHub 开源项目", "en": "Open source · GitHub" },
+  "project.support": { "zh": "在 GitHub 查看源码或收藏项目 ↗", "en": "View source or star on GitHub ↗" },
+  "project.note": { "zh": "链接在新标签页打开，不会发送记录。", "en": "Opens a new tab. No records are shared." },
   "records.loading": {"en":"Opening local records…","zh":"正在打开本地记录…"},
   "records.failed": {"en":"Local records could not be read. Check browser storage access and reload.","zh":"暂时无法读取本地记录。请检查浏览器的存储权限后重新加载。"},
   "records.available": {"en":"You can still add entries, review your history and save a backup on this device.","zh":"你仍可在这台设备上新增记录、查看历史或导出备份。"},

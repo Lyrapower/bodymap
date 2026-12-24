@@ -9,6 +9,11 @@ export const h = (tag: string, attrs: Record<string, string> = {}, ...kids: (Nod
   return el;
 };
 export const tx = (key: string, tag = "span", attrs: Record<string, string> = {}) => h(tag, { ...attrs, "data-t": key }, t(key));
+// Explicit, optional outbound navigation; no tracking or health data in the URL.
+export const projectLink = (key: string, cls: string) => tx(key, "a", {
+  class: cls, href: "https://github.com/Lyrapower/bodymap", target: "_blank",
+  rel: "noopener noreferrer", referrerpolicy: "no-referrer",
+});
 export function refreshText(root: ParentNode = document) {
   root.querySelectorAll<HTMLElement>("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t!)));
   root.querySelectorAll<HTMLElement>("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria!)));

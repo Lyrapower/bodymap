@@ -2,15 +2,18 @@
 
 [![CI](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml) [![DCO](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml)
 
-**[▶ Open the live demo](https://lyrapower.github.io/bodymap/)** (best on a phone) · records never leave your device. If it helps you or someone you care for, a ⭐ helps other people find it.
+**[▶ Try RELAE now (no installation)](https://lyrapower.github.io/bodymap/)** · English / 中文 · local-first · no account or analytics.
 
 <p align="center"><img src="docs/demo.gif" width="300" alt="Turning the 3D body, tapping the left shoulder to mark it, then switching to the muscle layer" /></p>
 
-```
-git clone https://github.com/Lyrapower/bodymap && cd bodymap/app
-npm install
-npm run dev -- --host      # open the printed Network address on your phone
-```
+**Try it with a fictional symptom:**
+1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
+2. Add what it feels like and its intensity, or leave details for later.
+3. Open Timeline or History; in More, choose a clinician export or backup. Delete your fictional record in History afterwards.
+
+**[Open the app](https://lyrapower.github.io/bodymap/)** · [Run it locally](#run) · [Explore the data format](#data-format)
+
+If the tool is useful to you, star this repository to find it again and help others discover it. Feedback, bug reports and contributions are welcome. The app also links back here from its footer and More → About.
 
 **Anything that hurts can be written down. Nothing is wrong, nothing is judged.**
 **怎样的不舒服都能记下来。没有问题，没有评判。**
@@ -69,8 +72,9 @@ finish. Choose Reduce motion to stop the light sweep.
 ## Run
 
 ```
-cd app
-npm install
+git clone https://github.com/Lyrapower/bodymap
+cd bodymap/app
+npm ci
 npm run dev            # open on a phone: npm run dev -- --host
 ```
 

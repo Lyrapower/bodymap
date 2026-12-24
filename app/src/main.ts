@@ -6,7 +6,7 @@ import { RenderSession, type RenderPhase } from "./viewer/lifecycle";
 import { displayPart, type Depth } from "./body/naming";
 import type { Viewer, Pick, ViewPreset } from "./viewer/viewer";
 import { MODEL } from "./config";
-import { $, h, tx, btn, chip, setPressed, slider, refreshText, isOn } from "./dom";
+import { $, h, tx, btn, chip, setPressed, slider, refreshText, isOn, projectLink } from "./dom";
 import { fmtTime, fmtDuration } from "./format";
 import { isoLocal, clean, type Rec, type Mark, type Shape } from "./records";
 import { state } from "./state";
@@ -45,7 +45,7 @@ const panel = h("section", { class: "panel" },
 const flip = h("button", { class: "flip", type: "button", "data-t-aria": "view.flip" },
   h("span", { "aria-hidden": "true" }, "↻"), "180°");
 const viewDock = h("div", { class: "view-dock" }, viewRow, flip);
-const footer = h("footer", { class: "foot-note" }, tx("footer.record_only", "p"), tx("footer.emergency", "p"), tx("built_with", "p", { class: "built" }));
+const footer = h("footer", { class: "foot-note" }, tx("footer.record_only", "p"), tx("footer.emergency", "p"), h("p", { class: "project-credit" }, projectLink("project.source", "project-home"), " · ", tx("built_with", "span", { class: "built" })));
 const placeholderTag = h("span", { class: "tag", hidden: "" }, tx("model.placeholder"));
 header.querySelector(".brand")!.append(placeholderTag);
 const dock = h("div", { class: "dock" }, hint, panel, footer, tabs);
@@ -105,7 +105,7 @@ for (const [i, name] of ["tide","lines","pearl"].entries()) {
 // ---------- language ----------
 function paintLang() { langBtn.textContent = getLocale() === "zh" ? t("lang.en") : t("lang.zh"); }
 langBtn.addEventListener("click", () => setLocale((getLocale() === "zh" ? "en" : "zh") as Locale));
-onLocale(() => { refreshText(); paintLang(); document.title = t("app"); renderRecordRow(); renderReadout(); });
+onLocale(() => { refreshText(); paintLang(); document.title = t("project.title"); renderRecordRow(); renderReadout(); });
 setLocale(getLocale());
 
 // ---------- reduced motion ----------
