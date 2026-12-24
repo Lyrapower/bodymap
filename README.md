@@ -1,10 +1,18 @@
-# RELAE — tap where it hurts on a 3D body, keep a record a doctor can read
+# RELAE · Show where it hurts
 
-[![CI](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml) [![DCO](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml)
+**Mark a spot on a 3D body. See how it changes. Bring a record to your next visit.**
 
-**[▶ Try RELAE now (no installation)](https://lyrapower.github.io/bodymap/)** · English / 中文 · local-first · no account or analytics.
+[**Try a fictional symptom**](https://lyrapower.github.io/bodymap/) · [Timeline](docs/02_timeline.png) · [Clinician export](docs/03_doctor_export.png) · English / 中文
 
-<p align="center"><img src="docs/demo.gif" width="300" alt="Turning the 3D body, tapping the left shoulder to mark it, then switching to the muscle layer" /></p>
+<p align="center">
+  <a href="https://lyrapower.github.io/bodymap/"><img src="docs/demo.gif" width="32%" alt="Rotate the body and mark a shoulder"></a>
+  <a href="docs/02_timeline.png"><img src="docs/02_timeline.png" width="30%" alt="Example symptom timeline"></a>
+  <a href="docs/03_doctor_export.png"><img src="docs/03_doctor_export.png" width="30%" alt="Example record for a clinician"></a>
+</p>
+
+Records stay on your device. No account or analytics.
+
+[CI](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml) · [DCO](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml)
 
 **Try it with a fictional symptom:**
 1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
@@ -38,11 +46,7 @@ Pain is hard to put into words, and harder to remember accurately a week later i
 - **Yours.** Everything stays on your device. Export a backup file whenever you like. No account, no server, no analytics.
 - 中文 / English.
 
-<p align="center">
-  <img src="docs/01_body.png" width="30%" alt="A mark on the body with the record panel" />
-  <img src="docs/02_timeline.png" width="30%" alt="Timeline: dots, mind rows, gaps" />
-  <img src="docs/03_doctor_export.png" width="30%" alt="Export for a clinician" />
-</p>
+[View the full body screenshot](docs/01_body.png)
 
 ## How it works
 
