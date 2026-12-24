@@ -3059,14 +3059,16 @@
    "envelope": true
   },
   "Subcutaneous bursa of tuberosity of tibia.r": {
-   "part_id": "tibia",
+   "part_id": "subcutaneous_bursa_of_tuberosity_of_tibia",
    "side": "right",
-   "layer": "muscle"
+   "layer": "muscle",
+   "envelope": true
   },
   "Subcutaneous bursa of tuberosity of tibia.l": {
-   "part_id": "tibia",
+   "part_id": "subcutaneous_bursa_of_tuberosity_of_tibia",
    "side": "left",
-   "layer": "muscle"
+   "layer": "muscle",
+   "envelope": true
   },
   "Anserine bursa.r": {
    "part_id": "anserine_bursa",
@@ -3930,12 +3932,12 @@
    "layer": "bone"
   },
   "Hip bone.r": {
-   "part_id": "hip",
+   "part_id": "hip_bone",
    "side": "right",
    "layer": "bone"
   },
   "Tibia.r": {
-   "part_id": "tibia",
+   "part_id": "tibia_bone",
    "side": "right",
    "layer": "bone"
   },
@@ -4403,12 +4405,12 @@
    "layer": "bone"
   },
   "Hip bone.l": {
-   "part_id": "hip",
+   "part_id": "hip_bone",
    "side": "left",
    "layer": "bone"
   },
   "Tibia.l": {
-   "part_id": "tibia",
+   "part_id": "tibia_bone",
    "side": "left",
    "layer": "bone"
   },
@@ -5572,11 +5574,6 @@
    "zh": "髌上囊",
    "en": "Suprapatellar bursa"
   },
-  "tibia": {
-   "zh": "胫骨",
-   "en": "Tibia",
-   "es": "Tibia"
-  },
   "anserine_bursa": {
    "zh": "鹅足囊",
    "en": "Anserine bursa"
@@ -6139,11 +6136,6 @@
    "en": "Femur",
    "es": "Fémur"
   },
-  "hip": {
-   "zh": "髋",
-   "en": "Hip",
-   "es": "Cadera"
-  },
   "fibula": {
    "zh": "腓骨",
    "en": "Fibula",
@@ -6174,6 +6166,20 @@
    "zh": "皮肤",
    "en": "Skin",
    "es": "Piel"
+  },
+  "hip_bone": {
+   "zh": "髋骨",
+   "en": "Hip bone",
+   "es": "Hueso coxal"
+  },
+  "tibia_bone": {
+   "zh": "胫骨",
+   "en": "Tibia",
+   "es": "Tibia"
+  },
+  "subcutaneous_bursa_of_tuberosity_of_tibia": {
+   "zh": "胫骨粗隆皮下滑囊",
+   "en": "Subcutaneous bursa of tuberosity of tibia"
   }
  }
 }

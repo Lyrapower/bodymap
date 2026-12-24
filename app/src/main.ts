@@ -71,8 +71,8 @@ let layers: Depth[] = [];
 let preset: ViewPreset = "full";
 const focusButton = h("button",{class:"focus-mark",type:"button"}) as HTMLButtonElement;
 function syncFocus(){
-  const depth=state.current?.marks?.at(-1)?.location.depth;
-  focusButton.disabled=!depth || !viewer?.isVisible(depth);
+  const last=state.current?.marks?.at(-1)?.location;
+  focusButton.disabled=!last || !viewer?.isVisible(last.depth) || !viewer.savedPart(last);
   focusButton.setAttribute("aria-pressed",String(!!viewer?.isFocused));
   focusButton.title=t("view.focusMark");
   focusButton.setAttribute("aria-label",focusButton.title);
@@ -166,8 +166,9 @@ function syncBody() {
   if (active) {
     try {
       const key = marksKey(marks);
-      if (key !== shownKey) { active.showMarks(marks); shownKey = key; }
-      marks.forEach((m, i) => active.styleMark(i, m));
+      // An unresolved historical mark has no marker. Never apply its index to a neighbour.
+      if (key !== shownKey || marks.length !== active.markers.length) { active.showMarks(marks); shownKey = key; }
+      else marks.forEach((m, i) => active.styleMark(i, m));
     } catch { session.fail(); }
   }
   hint.classList.toggle("gone", marks.length > 0 && !pendingTo);
@@ -215,7 +216,8 @@ async function patchLastMark(patch: Partial<Mark>) {
   if (patch.shape && patch.shape !== "line" && patch.shape !== "radiating") delete marks[i].to;
   if (patch.shape && patch.shape !== "patch" && patch.shape !== "radiating") delete marks[i].radius;
   shownKey = marksKey(marks); // style only, no redraw
-  viewer.styleMark(i, marks[i]);
+  if (viewer.markers.length === marks.length) viewer.styleMark(i, marks[i]);
+  else viewer.showMarks(marks);
   clearTimeout(saveT);
   // A delayed edit can outlive its viewer. Never resurrect a deleted episode
   // or replace marks that have since changed from another edit.
@@ -245,7 +247,7 @@ function renderReadout() {
   readout.dataset.partId = l.part_id; readout.dataset.side = l.side; readout.dataset.depth = l.depth; readout.dataset.view = l.view ?? "";
   const intensity = slider({ labelKey: "intensity", min: 0, max: 10, value: m.intensity, onInput: (v) => patchLastMark({ intensity: v ?? 5 }), name: "intensity" });
   const remove = h("button", { type: "button", class: "btn small quiet icon", "aria-label": t("mark.remove"), "data-t-aria": "mark.remove" }, "×");
-  remove.addEventListener("click", async () => { if (!viewer) return; const c = state.current!; const marks = c.marks!.slice(0, -1); pendingTo = false; shownKey = marksKey(marks); viewer.removeMark(viewer.markers.length - 1); await state.setMarks(c, marks); });
+  remove.addEventListener("click", async () => { if (!viewer) return; const c = state.current!; const marks = c.marks!.slice(0, -1); pendingTo = false; shownKey = ""; await state.setMarks(c, marks); });
   readout.replaceChildren(
     h("div", { class: "where" },
       focusButton,

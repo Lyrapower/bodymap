@@ -437,7 +437,8 @@
  },
  "hip_bone": {
   "zh": "髋骨",
-  "en": "Hip bone"
+  "en": "Hip bone",
+  "es": "Hueso coxal"
  },
  "ilium": {
   "zh": "髂骨",
@@ -1933,5 +1934,14 @@
  "fifth_metacarpal": {
   "zh": "第5掌骨",
   "en": "Fifth metacarpal bone"
+ },
+ "tibia_bone": {
+  "zh": "胫骨",
+  "en": "Tibia",
+  "es": "Tibia"
+ },
+ "subcutaneous_bursa_of_tuberosity_of_tibia": {
+  "zh": "胫骨粗隆皮下滑囊",
+  "en": "Subcutaneous bursa of tuberosity of tibia"
  }
 }

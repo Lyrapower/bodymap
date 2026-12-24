@@ -25,7 +25,7 @@ Why it works this way (found by running it on the real file, 2026-10-14):
     ("Pectoralis major muscle.l" -> pectoralis_major, left). Labels: labels.json exact match only; a part
     without an entry shows its English Z-Anatomy name in both languages until labels.json gets one.
 """
-import bpy, bmesh, json, re, sys, os, argparse, unicodedata, mathutils
+import json, re, sys, os, argparse, unicodedata
 
 COLLECTIONS = {  # exact Z-Anatomy names first, then substring hints
     "muscle": ["4: Muscular system", "muscular system"],
@@ -67,9 +67,18 @@ def parse_name(raw):
     pid = re.sub(r"_(muscle|muscles|bone|bones)$", "", snake(s))
     return pid or "unknown", side
 
+def grouping_id(layer, pid, labels):
+    # The old tibia ID covered two coordinate frames. Reserve it for old records.
+    if layer == "bone" and pid in ("hip", "tibia"):
+        return pid + "_bone"
+    if pid in labels:
+        return pid
+    return next((k for k in sorted(labels, key=len, reverse=True) if pid.endswith("_of_" + k)), pid)
+
 def tris_of(me): return sum(len(p.vertices) - 2 for p in me.polygons)
 
 def main():
+    import bpy, bmesh, mathutils
     a = args()
     with bpy.data.libraries.load(a.blend, link=False) as (src, dst):
         if a.list:
@@ -118,8 +127,8 @@ def main():
             if tris_of(me) == 0: bpy.data.meshes.remove(me); continue
             me.transform(o.evaluated_get(dg).matrix_world)
             pid, side = parse_name(o.name)
-            canon = next((k for k in sorted(labels, key=len, reverse=True) if pid.endswith("_of_" + k)), None)
-            groups.setdefault((layer, canon or pid, side), []).append((o.name, me))
+            canon = grouping_id(layer, pid, labels)
+            groups.setdefault((layer, canon, side), []).append((o.name, me))
             o.name = "__src__" + o.name
     nodes, part_labels, stats, baked = {}, {}, {"muscle": [0, 0], "bone": [0, 0]}, []
     for (layer, pid, side), members in groups.items():
@@ -141,7 +150,7 @@ def main():
         # exact labels.json entry only. A contained-id fallback gave wrong names ("iliotibial_tract" contains
         # "tibia" -> 胫骨; "..._head_of_..." contains "head" -> 头), so without an entry the English name is shown.
         lab = labels[pid] if pid in labels else {"zh": en, "en": en}
-        part_labels.setdefault(pid, {"zh": lab["zh"], "en": lab.get("en", en)})
+        part_labels.setdefault(pid, dict(lab))
     scene.collection.children.unlink(bake)
 
     # 3. skin shell from the union of muscles and bones
@@ -175,4 +184,5 @@ def main():
                                "skin_tris": tris_of(final), "nodes": len(nodes), "labels": len(part_labels),
                                "blender": bpy.app.version_string}))
 
-main()
+if __name__ == "__main__":
+    main()

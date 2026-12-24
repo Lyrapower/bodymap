@@ -357,11 +357,22 @@ export class Viewer {
     return solid ? m.partAt(solid) : first;
   }
 
-  // Body coordinate -> point on the surface of its depth layer. Used to redraw saved marks.
-  locationToWorld(loc: Pick["location"] | Omit<Location, "view">): { point: THREE.Vector3; normal: THREE.Vector3 } | null {
+  savedPart(loc: Omit<Location, "view">): Part | undefined {
+    const parts = this.model?.parts;
+    if (!parts) return;
+    const exact = parts.filter(p => p.info.part_id === loc.part_id && p.info.side === loc.side);
+    if (exact.length) return exact.find(p => !p.info.generic) ?? exact[0];
+    // Only direct old bone hits prove the tibia frame. Skin and muscle are
+    // surface depths and could have been anchored to either mesh.
+    const alias = loc.part_id === "hip" ? "hip_bone"
+      : loc.part_id === "tibia" && loc.depth === "bone" ? "tibia_bone" : null;
+    if (alias) return parts.find(p => p.info.part_id === alias && p.info.side === loc.side && p.info.layer === "bone");
+  }
+
+  // Keep the recorded depth for identity even when printing on the skin.
+  locationToWorld(loc: Pick["location"] | Omit<Location, "view">, surfaceDepth: Depth = loc.depth): { point: THREE.Vector3; normal: THREE.Vector3 } | null {
     const m = this.model; if (!m) return null;
-    const cands = m.parts.filter((p) => p.info.part_id === loc.part_id && p.info.side === loc.side);
-    const part = cands.find((p) => !p.info.generic) ?? cands[0];
+    const part = this.savedPart(loc);
     if (!part) return null;
     const pl = fromLocal(loc.local, part.box);
     const p = part.node.localToWorld(new THREE.Vector3(pl.x, pl.y, pl.z));
@@ -369,7 +380,7 @@ export class Viewer {
     const out = p.clone().sub(centre); if (out.lengthSq() < 1e-10) out.set(0, 0, 1); out.normalize();
     // On concave bones the centre ray can miss the recorded face and land
     // on the far wall. Recover a direct mark on its original part instead.
-    if (loc.depth === part.info.layer && !part.info.generic) {
+    if (surfaceDepth === part.info.layer && !part.info.generic) {
       const triangle = new THREE.Triangle(), q = new THREE.Vector3();
       const point = new THREE.Vector3(), normal = new THREE.Vector3();
       let best = Infinity;
@@ -385,7 +396,7 @@ export class Viewer {
       }
       if (best < 0.003 ** 2 && normal.lengthSq()) return {point,normal};
     }
-    const surface = m.layers.get(loc.depth) ?? part.meshes;
+    const surface = m.layers.get(surfaceDepth) ?? part.meshes;
     const rc = new THREE.Raycaster(p.clone().addScaledVector(out, 0.5), out.clone().negate(), 0, 1.5);
     const hits = rc.intersectObjects(surface, false);
     if (!hits.length) return { point: p, normal: out };
@@ -433,7 +444,7 @@ export class Viewer {
     this.clearMarks();
     for (const m of marks) {
       const w = this.locationToWorld(m.location); if (!w) continue;
-      const part = this.model!.parts.find((p) => p.info.part_id === m.location.part_id && p.info.side === m.location.side) ?? this.model!.parts[0];
+      const part = this.savedPart(m.location); if (!part) continue;
       const i = this.addMark({ location: { ...m.location, view: m.location.view ?? "anterior" }, point: w.point, normal: w.normal, part, surfacePart: part }, m.intensity, false);
       this.styleMark(i, m);
       if (m.to) { const t = this.locationToWorld(m.to); if (t) this.addLink(w.point, t.point, w.normal, t.normal); }
@@ -462,10 +473,10 @@ export class Viewer {
       this.faceAzimuth(azimuth);
       // marks for the snapshot: skin-depth drawing so they sit on the visible surface
       for (const m of marks) {
-        const wld = this.locationToWorld({ ...m.location, depth: "skin" }); if (!wld) continue;
+        const wld = this.locationToWorld(m.location, "skin"); if (!wld) continue;
         const mk = new Marker(wld.point, wld.normal, m.intensity); mk.setShape(m.shape, m.radius ?? 0.3);
         mk.update(performance.now() + 5000, this.camera, h, true); mk.setPrint(m.intensity); this.scene.add(mk.mesh); this.markers.push(mk);
-        if (m.to) { const t = this.locationToWorld({ ...m.to, depth: "skin" }); if (t) this.addLink(wld.point, t.point, wld.normal, t.normal); }
+        if (m.to) { const t = this.locationToWorld(m.to, "skin"); if (t) this.addLink(wld.point, t.point, wld.normal, t.normal); }
       }
       this.renderer.render(this.scene, this.camera);
       return this.renderer.domElement.toDataURL("image/png");
