@@ -59,3 +59,55 @@ remain the storage frame. Muscle and bone batch normals use signed normalized
 The current viewer also computes a signed curvature shading attribute on
 connected edges. Wide moving views use the packed source triangles with
 shared refined attributes. Marks, exports and still frames stay full detail.
+
+## Hip and tibial coordinate frames · follow-up to #8
+
+The source mesh names and boxes are unchanged. The GLB SHA-256 remains
+`ba32335774dedc048371862571b706d79b237ba6a0f8a6f29620f3901bc0e983`.
+The previous export stripped “bone” from “Hip bone” and merged a bursa by
+its “of tibia” suffix. A layer-specific uniqueness test missed the latter
+because the viewer looked up only ID and side. Exact curated names now
+take precedence over suffix grouping after the two bone overrides.
+
+| Both sides | Current ID | Historical handling |
+| --- | --- | --- |
+| Hip bone | `hip_bone` | Old `hip` resolves to the same frame. Its regional label remains available. |
+| Tibia | `tibia_bone` | Old `tibia` with bone depth resolves to the bone, including on a skin snapshot. |
+| Subcutaneous bursa of tuberosity of tibia | `subcutaneous_bursa_of_tuberosity_of_tibia` | Muscle layer, envelope. A nearby solid within 20 mm can be the saved anchor. |
+
+Old `tibia` coordinates with other depths do not uniquely identify a box.
+Depth records the tapped surface. Both the bone and bursa could be selected
+through another surface. The app leaves the stored record and historical text
+intact and omits the ambiguous point or line endpoint from 3D and print.
+The old text alone cannot confirm a bone hit. Older clients do not know the
+new IDs. Hand and foot still have separate cross-layer collisions outside
+this change.
+
+Terminology references include [FIPAT TA2, Part 2](https://fipat.library.dal.ca/wp-content/uploads/2020/09/FIPAT-TA2-Part-2.pdf#page=79)
+for the bursa and [Kenhub, extremidad inferior](https://www.kenhub.com/es/library/anatomia-es/anatomia-de-la-extremidad-inferior)
+for *hueso coxal*. The Spanish bursa name is unverified and falls back to English.
+
+### Reproduction
+
+Run from the repository root with Node 22+, Python 3 and Playwright Chromium.
+
+```sh
+python3 -B assets/model/test_grouping.py
+node core/tests/run.mjs
+cd app
+npm ci
+npm test
+npm run build
+npx playwright-core install chromium
+export CHROMIUM_PATH="$(node -p 'require("playwright-core").chromium.executablePath()')"
+node e2e/anchors.mjs
+node e2e/part-recovery.mjs
+```
+
+The grouping replay checked 961 names from 796 nodes. Chromium inspected
+both sides in the packed model, cast rays and redrew the resulting locations.
+The two bursa rays selected rectus femoris behind the envelope in this view.
+The recovery test compared all nodes after missing, altered, wrong-version
+and restored metadata, with zero mismatches and unchanged stored records.
+Full Blender re-export, clinical validation and recovery of ambiguous legacy
+coordinates are **NOT YET ACCEPTED**.
