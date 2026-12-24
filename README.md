@@ -1,27 +1,19 @@
-# RELAE · Show where it hurts
+<a href="https://lyrapower.github.io/bodymap/"><img src="docs/hero.webp" width="100%" alt="Where does it hurt? A 3D body turns, a tap marks the shoulder, the view goes down to the muscle and the bone, then one page for a clinician" /></a>
 
-**Mark a spot on a 3D body. See how it changes. Bring a record to your next visit.**
-
-[**Try a fictional symptom**](https://lyrapower.github.io/bodymap/) · [Timeline](docs/02_timeline.png) · [Clinician export](docs/03_doctor_export.png) · English / 中文
+<h1 align="center">Where does it hurt? Just point.</h1>
 
 <p align="center">
-  <a href="https://lyrapower.github.io/bodymap/"><img src="docs/demo.gif" width="32%" alt="Rotate the body and mark a shoulder"></a>
-  <a href="docs/02_timeline.png"><img src="docs/02_timeline.png" width="30%" alt="Example symptom timeline"></a>
-  <a href="docs/03_doctor_export.png"><img src="docs/03_doctor_export.png" width="30%" alt="Example record for a clinician"></a>
+RELAE is a 3D body you can tap. Mark the spot, down to the muscle and the bone.<br/>
+Weeks later, hand your doctor one page instead of trying to remember.
 </p>
 
-Records stay on your device. No account or analytics.
+<p align="center"><b><a href="https://lyrapower.github.io/bodymap/">▶ Try it in your browser</a></b> &nbsp;·&nbsp; phone or laptop &nbsp;·&nbsp; no account &nbsp;·&nbsp; records never leave your device</p>
 
-[CI](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml) · [DCO](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml)
+<p align="center">哪里疼？指给它看。在三维人体上点一下，直到肌肉和骨骼。看医生时，递上一页就够了。</p>
 
-**Try it with a fictional symptom:**
-1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
-2. Add what it feels like and its intensity, or leave details for later.
-3. Open Timeline or History; in More, choose a clinician export or backup. Delete your fictional record in History afterwards.
+<p align="center">If you would use this, or know someone who would, a ⭐ helps them find it. Bug reports and pull requests are welcome.</p>
 
-**[Open the app](https://lyrapower.github.io/bodymap/)** · [Run it locally](#run) · [Explore the data format](#data-format)
-
-If the tool is useful to you, star this repository to find it again and help others discover it. Feedback, bug reports and contributions are welcome. The app also links back here from its footer and More → About.
+---
 
 **Anything that hurts can be written down. Nothing is wrong, nothing is judged.**
 **怎样的不舒服都能记下来。没有问题，没有评判。**
@@ -46,7 +38,18 @@ Pain is hard to put into words, and harder to remember accurately a week later i
 - **Yours.** Everything stays on your device. Export a backup file whenever you like. No account, no server, no analytics.
 - 中文 / English.
 
-[View the full body screenshot](docs/01_body.png)
+**Try it with a fictional symptom:**
+1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
+2. Add what it feels like and its intensity, or leave details for later.
+3. Open Timeline or History; in More, choose a clinician export or backup. Delete your fictional record in History afterwards.
+
+<p align="center">
+  <img src="docs/demo.gif" width="31%" alt="On a phone: turn the body, mark the left shoulder, move in, show the muscle, open the page for a clinician" />
+  <img src="docs/01_body.png" width="31%" alt="A mark on the muscle layer with the record panel" />
+  <img src="docs/03_doctor_export.png" width="31%" alt="The page for a clinician, in SOCRATES order" />
+</p>
+
+![The three skin finishes: Tide, Contour and Porcelain](docs/surfaces.webp)
 
 ## How it works
 
@@ -71,8 +74,6 @@ The viewer draws one mesh per visible layer. A triangle range maps each hit
 back to its original node. The swatches on the left change only the skin
 finish. Choose Reduce motion to stop the light sweep.
 
-![Portrait previews of Tide, Contour and Porcelain](docs/surfaces.webp)
-
 ## Run
 
 ```
@@ -84,7 +85,23 @@ npm run dev            # open on a phone: npm run dev -- --host
 
 Open it in Safari on a phone and add it to the home screen. The records stay in the browser on that device and never leave it.
 
+### Single-file desktop preview
+
+From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
+Open RELAE.html in a WebGL 2 desktop browser. No server or network is needed.
+The file includes its own model and labels. It does not contain saved records.
+File URL storage varies across browsers and may change when moving a file.
+Use sample entries for preview and back up any records before changing builds.
+The hosted PWA remains the supported route on a phone.
+
+Run `node e2e/orbit.mjs` after building to measure 240 frames on a 390×844
+viewport and check that detail returns after motion. `node e2e/portable.mjs`
+exercises the file directly with networking disabled. Both require Playwright
+Chromium or CHROMIUM_PATH pointing at a compatible Chromium executable.
+
 ## Tests
+
+[![CI](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/ci.yml) [![DCO](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml/badge.svg)](https://github.com/Lyrapower/bodymap/actions/workflows/dco.yml)
 
 ```
 node core/tests/run.mjs                      # data rules, exports, routing, no words of judgement in the strings
@@ -96,6 +113,8 @@ E2E_ENGINE=webkit npm run e2e:d1             # portable WebKit via Playwright, p
 npm run e2e:offline                          # first visit online, then the network is cut: the body and saved records still load
 npm run e2e:webkit                           # the same in WebKit (Safari's engine), with touch input; needs WebKitGTK + WebKitWebDriver
 ```
+
+The pictures above are filmed from the built app with `node e2e/film.mjs` and `node e2e/shots.mjs`.
 
 ## Data format
 
@@ -120,17 +139,3 @@ Built with Claude (Anthropic).
 ## More by Lyrapower
 
 Playable in the browser: [蟒行记 MangXingJi](https://lyrapower.github.io/Lyrapower/mangxingji/) (learn Python in five-minute sessions) · [地球Online · 玩家指南](https://lyrapower.github.io/Lyrapower/earth-online-guide/) (seven Chinese classics, bilingual, narrated) · [Night Shift · 港城夜班](https://lyrapower.github.io/Lyrapower/night-shift/) · [all works](https://lyrapower.github.io/Lyrapower/)
-
-### Single-file desktop preview
-
-From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
-Open RELAE.html in a WebGL 2 desktop browser. No server or network is needed.
-The file includes its own model and labels. It does not contain saved records.
-File URL storage varies across browsers and may change when moving a file.
-Use sample entries for preview and back up any records before changing builds.
-The hosted PWA remains the supported route on a phone.
-
-Run `node e2e/orbit.mjs` after building to measure 240 frames on a 390×844
-viewport and check that detail returns after motion. `node e2e/portable.mjs`
-exercises the file directly with networking disabled. Both require Playwright
-Chromium or CHROMIUM_PATH pointing at a compatible Chromium executable.

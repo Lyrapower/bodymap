@@ -28,7 +28,7 @@ await page.locator('.sheet.in [data-t="on_body"]').last().click(); await sleep(9
 // this record's mark is on the muscle layer: show that layer so the mark is visible
 await page.locator('[data-layer="muscle"]').click(); await page.locator('[data-layer="skin"]').click(); await sleep(300); await still();
 await page.screenshot({ path: OUT + "01_body.png" });
-await page.locator('.tab[data-t="tab.timeline"]').click(); await sleep(600); await still();
+await page.locator('.tab[data-t="tab.timeline"]').click(); await sleep(3000); await still();
 await page.screenshot({ path: OUT + "02_timeline.png" });
 await page.locator('.tab[data-t="tab.more"]').click(); await sleep(300);
 await page.locator('.sheet.in [data-t="export.doctor"]').click(); await sleep(1500); await still();
