@@ -1,0 +1,183 @@
+{
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "158.0.8127.0",
+  "runs": [
+    {
+      "rows": {
+        "skin": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "muscle": {
+          "bodyMeshes": 573,
+          "sceneCalls": [
+            573,
+            573,
+            573,
+            573,
+            573
+          ]
+        },
+        "bone": {
+          "bodyMeshes": 222,
+          "sceneCalls": [
+            222,
+            222,
+            222,
+            222,
+            222
+          ]
+        }
+      },
+      "hook": false,
+      "version": "z-anatomy-2024-v1",
+      "parts": 796,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": true,
+      "buffer": [
+        390,
+        844
+      ],
+      "pose": [
+        0,
+        0.93,
+        8.95,
+        0,
+        0,
+        0,
+        1,
+        28
+      ],
+      "revision": "35eb76fb3586ea466ded965652e5ce5f10122d7c",
+      "native": false,
+      "sha256": {
+        "body.glb": "ba32335774dedc048371862571b706d79b237ba6a0f8a6f29620f3901bc0e983",
+        "body.parts.json": "36240274055de0faa485026dd7329dbc6be3079535c239049b5bd22d9aff5806"
+      }
+    },
+    {
+      "rows": {
+        "skin": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "muscle": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "bone": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "hook": true,
+      "version": "z-anatomy-2024-v1",
+      "parts": 796,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": true,
+      "buffer": [
+        390,
+        844
+      ],
+      "pose": [
+        0,
+        0.93,
+        8.95,
+        0,
+        0,
+        0,
+        1,
+        28
+      ],
+      "revision": "4d0ceb75cbbca1f0ecfa414625a4a9151978731b",
+      "native": false,
+      "sha256": {
+        "body.glb": "ba32335774dedc048371862571b706d79b237ba6a0f8a6f29620f3901bc0e983",
+        "body.parts.json": "36240274055de0faa485026dd7329dbc6be3079535c239049b5bd22d9aff5806"
+      }
+    },
+    {
+      "rows": {
+        "skin": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "muscle": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "bone": {
+          "bodyMeshes": 1,
+          "sceneCalls": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "hook": true,
+      "version": "z-anatomy-2024-v1",
+      "parts": 796,
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": true,
+      "buffer": [
+        390,
+        844
+      ],
+      "pose": [
+        0,
+        0.93,
+        8.95,
+        0,
+        0,
+        0,
+        1,
+        28
+      ],
+      "revision": "4d0ceb75cbbca1f0ecfa414625a4a9151978731b",
+      "native": true,
+      "sha256": {
+        "body.glb": "33ab249d225f13a28e85727792d3c2cabee0659acd1fa5ed9cb0deda09895369",
+        "body.parts.json": "36240274055de0faa485026dd7329dbc6be3079535c239049b5bd22d9aff5806"
+      }
+    }
+  ]
+}
