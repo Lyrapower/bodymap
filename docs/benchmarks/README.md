@@ -32,3 +32,44 @@ git worktree remove "$work/after"
 ```
 
 For a future device trial use the same device, browser, DPR and camera for both revisions. Alternate order, warm up, replay the same fixed-duration orbit and report raw frame intervals, sample counts, median and p95 by layer. Record thermal and power conditions separately.
+
+## Phone trial kit
+
+Build clean detached checkouts as above. For the newer revision use
+`f646f6c9e72f078d9a0c53ec4d9e643655a5d97b` to reproduce the kit test.
+Before removing the worktrees, run from the repository root:
+
+```sh
+python3 docs/benchmarks/smoke_phone.py "$work/before/app" "$work/after/app"
+python3 docs/benchmarks/phone.py "$work/before/app" --port 8173
+# In another terminal with the same work path
+python3 docs/benchmarks/phone.py "$work/after/app" --port 8174
+```
+
+For Android USB debugging on a trusted development device, forward each port
+using `adb reverse tcp:8173 tcp:8173` and `adb reverse tcp:8174 tcp:8174`.
+Open each printed 127.0.0.1 URL on the phone in a fresh private session.
+Never expose the loopback test hooks on a LAN. Close each session between
+runs. Remove the mappings afterwards with `adb reverse --remove tcp:8173`
+and `adb reverse --remove tcp:8174`.
+
+Keep orientation, browser, DPR, power settings and temperature stable.
+Record phone model, OS, browser, refresh rate, battery and thermal state
+alongside each JSON. Use before/after/after/before order. Wait for each
+orbit and tap the rotation button ten times as prompted, then save the JSON.
+Stay in the foreground. Compare only matched fixture hashes, viewport,
+drawing buffer, antialiasing and model version. Check script hashes against
+the clean builds. No data is uploaded.
+
+Each layer gets 20 warmup turns then an eight-second orbit. The kit records
+intervals between returns from viewer render calls, submitted frames per
+second and pointer event timestamp to next rotation render return. Raw
+milliseconds, sample counts, median and nearest-rank p95 are included.
+This measures CPU-side submission. It cannot establish GPU presentation,
+touch-to-photon latency or picking speed. The button calls faceAzimuth.
+These revisions differ beyond batching.
+
+The Playwright test exercises both downloads with emulated touch and
+checks that untrusted DOM events do not advance the trial. Browser automation
+can produce trusted events, so a receipt alone cannot authenticate hardware.
+Physical phone and iOS measurements remain **NOT YET ACCEPTED**.
