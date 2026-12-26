@@ -39,6 +39,14 @@ try {
   });
   ok("one cache holds index.html and body.glb", cached.caches === 1 && cached.glb && cached.index, JSON.stringify(cached));
 
+  // Installable: Chromium itself reads the manifest and icons and reports what blocks an install.
+  const cdp = await ctx.newCDPSession(page);
+  const { url: manifestUrl, errors } = await cdp.send("Page.getAppManifest");
+  const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+  // A Playwright context is an incognito profile, which never installs; every other reason is ours.
+  const blockers = installabilityErrors.map((e) => e.errorId).filter((id) => id !== "in-incognito");
+  ok("the browser can install it", manifestUrl.endsWith("/manifest.webmanifest") && !errors.length && !blockers.length, JSON.stringify({ errors, blockers }));
+
   // Save one record the way the app does (IndexedDB), so the offline reload has something to keep.
   const before = await page.evaluate(async () => { const s = window.__bodymap.state; await s.add("note"); return s.all.length; });
   ok("a record is saved before going offline", before >= 1, `records: ${before}`);

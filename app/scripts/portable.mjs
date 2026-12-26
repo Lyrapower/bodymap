@@ -16,8 +16,11 @@ assert(!/<\/script/i.test(js) && !/<\/style/i.test(css));
 const embed=(id,file)=>'<script type="application/octet-stream" id="'+id+'">'+
   readFileSync('dist/model/'+file).toString('base64')+'</script>';
 html=html.replace(/<script type="module" crossorigin[^>]+><\/script>/,'')
+  // One file on disk: no install manifest, no icon files next to it.
+  .replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\s*/g,'')
   .replace(/<link rel="stylesheet" crossorigin[^>]+>/,()=>'<style>'+css+'</style>')
   .replace('</head>',`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src blob: data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'"></head>`)
   .replace('</body>',()=>embed('embedded-body','body.glb')+embed('embedded-labels','body.parts.json')+
     '<script type="module">'+js+'</script></body>');
+assert(!/<link rel="(?:icon|apple-touch-icon|manifest)"/.test(html));
 writeFileSync('RELAE.html',html);
