@@ -85,6 +85,10 @@ npm run dev            # open on a phone: npm run dev -- --host
 
 Open it in Safari on a phone and add it to the home screen. The records stay in the browser on that device and never leave it.
 
+**Already using RELAE in Safari?** Before adding it to the Home Screen, save a JSON backup via **More → Export backup**. Records may not carry over automatically. Open the installed app, check **History**, and if your records are missing, use **More → Import backup**. Keep the backup somewhere private until you verify your records in the new app.
+
+**已经在 Safari 使用 RELAE？** 添加到主屏幕前，先在 **更多 → 导出备份** 保存 JSON 文件。历史记录不一定会自动带过去。打开主屏幕上的应用，检查 **历史**；如果记录缺失，进入 **更多 → 导入备份**。确认记录完整前，请妥善保管备份。
+
 ### Single-file desktop preview
 
 From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
