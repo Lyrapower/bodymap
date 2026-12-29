@@ -1,5 +1,5 @@
 {
-  "project.title": { "zh": "RELAE · 3D 身体记录", "en": "RELAE · 3D Bodymap and symptom journal" },
+  "project.title": { "zh": "疼痛记录：在 3D 人体上标出哪里疼 | RELAE", "en": "Pain diary with a 3D body map, free and private | RELAE" },
   "project.source": { "zh": "GitHub 开源项目", "en": "Open source · GitHub" },
   "project.support": { "zh": "在 GitHub 查看源码或收藏项目 ↗", "en": "View source or star on GitHub ↗" },
   "project.note": { "zh": "链接在新标签页打开，不会发送记录。", "en": "Opens a new tab. No records are shared." },
