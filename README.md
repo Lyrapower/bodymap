@@ -1,5 +1,7 @@
 <a href="https://lyrapower.github.io/bodymap/"><img src="docs/hero.webp" width="100%" alt="Where does it hurt? A 3D body turns, a tap marks the shoulder, the view goes down to the muscle and the bone, then one page for a clinician" /></a>
 
+<p align="right"><a href="README.zh-CN.md">简体中文</a> · English</p>
+
 <h1 align="center">Where does it hurt? Just point.</h1>
 
 <p align="center">
@@ -9,9 +11,25 @@ Weeks later, hand your doctor one page instead of trying to remember.
 
 <p align="center"><b><a href="https://lyrapower.github.io/bodymap/">▶ Try it in your browser</a></b> &nbsp;·&nbsp; phone or laptop &nbsp;·&nbsp; no account &nbsp;·&nbsp; records never leave your device</p>
 
-<p align="center">哪里疼？指给它看。在三维人体上点一下，直到肌肉和骨骼。看医生时，递上一页就够了。</p>
+<p align="center">If you would use this, or know someone who would, a ⭐ helps them find it. Bug reports and pull requests are welcome.</p>
 
-### Four episodes. Why does the visit summary show three?
+---
+
+**Anything that hurts can be written down. Nothing is wrong, nothing is judged.**
+
+## Try it with a made-up symptom
+
+1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
+2. Add what it feels like and its intensity, or leave details for later.
+3. Open Timeline or History; in More, choose a clinician export or backup. Delete your fictional record in History afterwards.
+
+<p align="center">
+  <img src="docs/demo.gif" width="31%" alt="On a phone: turn the body, mark the left shoulder, move in, show the muscle, open the page for a clinician" />
+  <img src="docs/01_body.png" width="31%" alt="A mark on the muscle layer with the record panel" />
+  <img src="docs/03_doctor_export.png" width="31%" alt="The page for a clinician, in SOCRATES order" />
+</p>
+
+## Four episodes. Why does the visit summary show three?
 
 [See the timeline](docs/02_timeline.png) · [See the one-page layout](docs/03_doctor_export.png) · [Inspect the fictional records](core/fixtures/sample_records.json)
 
@@ -31,16 +49,11 @@ node examples/visit.mjs en
 node examples/visit.mjs zh
 ```
 
----
-
-**Anything that hurts can be written down. Nothing is wrong, nothing is judged.**
-**怎样的不舒服都能记下来。没有问题，没有评判。**
-
 ## Why
 
 Pain is hard to put into words, and harder to remember accurately a week later in a doctor's office. RELAE lets you tap the spot on a 3D body, say what it feels like and how long it lasted. Over weeks the records become something a clinician can read in one page, and something you can look back on yourself.
 
-*A record, not a diagnosis.* 这是记录，不是诊断。 RELAE does not diagnose and is not a medical device.
+*A record, not a diagnosis.* RELAE does not diagnose and is not a medical device.
 
 **Who it is for:** people who find pain hard to put into words. Children and older people. People living with something long-term. People who see doctors rarely and don't know which door. Anyone who has been told "we can't find anything" and knows it is still real.
 
@@ -54,18 +67,9 @@ Pain is hard to put into words, and harder to remember accurately a week later i
 - **Who to see.** When you ask, a transparent lookup lists where people with records like yours usually start. Two or three doors, never one; emergency last.
 - **Opens offline.** After the first visit the app and the body model are cached on the phone, so it opens with no network (checked in Chromium and in Safari on an iPhone).
 - **Yours.** Everything stays on your device. Export a backup file whenever you like. No account, no server, no analytics.
-- 中文 / English.
+- English and 中文.
 
-**Try it with a fictional symptom:**
-1. Tap a spot on the 3D body, then switch between skin, muscle and bone.
-2. Add what it feels like and its intensity, or leave details for later.
-3. Open Timeline or History; in More, choose a clinician export or backup. Delete your fictional record in History afterwards.
-
-<p align="center">
-  <img src="docs/demo.gif" width="31%" alt="On a phone: turn the body, mark the left shoulder, move in, show the muscle, open the page for a clinician" />
-  <img src="docs/01_body.png" width="31%" alt="A mark on the muscle layer with the record panel" />
-  <img src="docs/03_doctor_export.png" width="31%" alt="The page for a clinician, in SOCRATES order" />
-</p>
+Prefer paper? There is a [printable pain diary](https://lyrapower.github.io/pain-diary/).
 
 ![The three skin finishes: Tide, Contour and Porcelain](docs/surfaces.webp)
 
@@ -105,8 +109,6 @@ Open it in Safari on a phone and add it to the home screen. The records stay in 
 
 **Already using RELAE in Safari?** Before adding it to the Home Screen, save a JSON backup via **More → Export backup**. Records may not carry over automatically. Open the installed app, check **History**, and if your records are missing, use **More → Import backup**. Keep the backup somewhere private until you verify your records in the new app.
 
-**已经在 Safari 使用 RELAE？** 添加到主屏幕前，先在 **更多 → 导出备份** 保存 JSON 文件。历史记录不一定会自动带过去。打开主屏幕上的应用，检查 **历史**；如果记录缺失，进入 **更多 → 导入备份**。确认记录完整前，请妥善保管备份。
-
 ### Single-file desktop preview
 
 From app/ after npm ci, run `npm run build && node scripts/portable.mjs`.
@@ -136,7 +138,7 @@ npm run e2e:offline                          # first visit online, then the netw
 npm run e2e:webkit                           # the same in WebKit (Safari's engine), with touch input; needs WebKitGTK + WebKitWebDriver
 ```
 
-The pictures above are filmed from the built app with `node e2e/film.mjs` and `node e2e/shots.mjs`.
+The pictures above are filmed from the built app with `node e2e/film.mjs` (`FILM_LANG=zh` for the Chinese pair) and `node e2e/shots.mjs`.
 
 ## Data format
 
