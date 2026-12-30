@@ -11,7 +11,25 @@ Weeks later, hand your doctor one page instead of trying to remember.
 
 <p align="center">哪里疼？指给它看。在三维人体上点一下，直到肌肉和骨骼。看医生时，递上一页就够了。</p>
 
-<p align="center">If you would use this, or know someone who would, a ⭐ helps them find it. Bug reports and pull requests are welcome.</p>
+### Four episodes. Why does the visit summary show three?
+
+[See the timeline](docs/02_timeline.png) · [See the one-page layout](docs/03_doctor_export.png) · [Inspect the fictional records](core/fixtures/sample_records.json)
+
+<details>
+<summary>Compare the two views · 对照两种记录</summary>
+
+The first episode happened before the September 3 visit. The personal timeline keeps all four. The clinician view starts at the last visit and includes the next three. The 8- and 14-day gaps tell you when entries were missing. They say nothing about pain on those days.
+
+个人时间线保留四次记录，最近一次就诊后有三次。记录间隔不能当作无痛天数。
+
+</details>
+
+Run the [offline example](examples/visit.mjs) from the repository root with Node 22.12+. It uses the same export functions as the app and reads only the bundled fixture. No install or personal details required.
+
+```sh
+node examples/visit.mjs en
+node examples/visit.mjs zh
+```
 
 ---
 
