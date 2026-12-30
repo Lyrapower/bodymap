@@ -6,6 +6,7 @@ import { RenderSession, type RenderPhase } from "./viewer/lifecycle";
 import { displayPart, type Depth } from "./body/naming";
 import type { Viewer, Pick, ViewPreset } from "./viewer/viewer";
 import { MODEL } from "./config";
+import { registerOffline } from "./offline";
 import { $, h, tx, btn, chip, setPressed, slider, refreshText, isOn, projectLink } from "./dom";
 import { fmtTime, fmtDuration } from "./format";
 import { isoLocal, clean, type Rec, type Mark, type Shape } from "./records";
@@ -436,9 +437,7 @@ async function openRecords() {
 // ---------- offline ----------
 // Production builds ship dist/sw.js (scripts/make-sw.mjs). It caches the app and the body model so the page opens
 // without a network after the first visit; records stay in IndexedDB either way.
-if (import.meta.env.PROD && location.protocol!=="file:" && "serviceWorker" in navigator) {
-  addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("offline cache unavailable", e)); });
-}
+registerOffline();
 
 // Test helpers are for loopback previews only. Never expose a store or viewer on hosted builds or file://.
 if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)

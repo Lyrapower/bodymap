@@ -18,7 +18,7 @@
     "shots": "node e2e/shots.mjs",
     "model:labels": "node scripts/merge-labels.mjs public/model/body.parts.json",
     "e2e:a11y": "node e2e/a11y.e2e.mjs",
-    "e2e:offline": "node e2e/offline.e2e.mjs"
+    "e2e:offline": "node e2e/offline.e2e.mjs && node e2e/cold-start.mjs"
   },
   "dependencies": {
     "three": "0.186.1"

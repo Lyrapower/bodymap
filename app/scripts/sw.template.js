@@ -9,6 +9,7 @@ const INDEX = new URL("index.html", SCOPE).href;
 const hasIndex = FILES.some(f => /^assets\/index-.*\.js$/.test(f));
 const optional = f => f.startsWith("model/") ||
   (hasIndex && f.endsWith(".js") && !f.startsWith("assets/index-"));
+const FIRST_MODEL = "model/body.glb";
 const VIEW = new Map(FILES.filter(optional).map(f => [new URL(f, SCOPE).href, f]));
 
 function asset(file, signal) {
@@ -29,13 +30,14 @@ async function verified(hit, file) {
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
+    const isUpdate = !!self.registration.active;
     const cache = await caches.open(CACHE);
     // Atomic shell. A failed or stalled renderer download must not strand history.
     await cache.addAll(FILES.filter(f => !optional(f)).map(f => asset(f)));
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(), 10000);
     try {
-      await Promise.allSettled([...VIEW.values()].map(async file => {
+      await Promise.allSettled([...VIEW.values()].filter(file => isUpdate || file !== FIRST_MODEL).map(async file => {
         const req = asset(file, abort.signal);
         const hit = await caches.match(req, { ignoreVary: true });
         if (await verified(hit, file)) await cache.put(req, hit);
@@ -59,17 +61,45 @@ self.addEventListener("activate", event => {
 });
 
 // Missing or damaged optional assets can recover without a new worker.
-async function viewAsset(file) {
+async function loadAsset(file) {
   const cache = await caches.open(CACHE);
   const req = asset(file);
   const hit = await cache.match(req, { ignoreVary: true });
   if (await verified(hit, file)) return hit;
   if (hit) await cache.delete(req, { ignoreVary: true });
-  const fresh = await fetch(req);
+  let fresh;
+  if (file === FIRST_MODEL) {
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 25000);
+    try {
+      fresh = await fetch(asset(file, abort.signal));
+      if (fresh.status !== 200) return Response.error();
+      // Buffer verified bytes before sharing so one reader's cancellation
+      // cannot cancel the other. HTTP transport encoding is already decoded.
+      const bytes = await fresh.arrayBuffer();
+      const headers = new Headers(fresh.headers);
+      headers.delete("content-encoding");
+      headers.set("content-length", String(bytes.byteLength));
+      fresh = new Response(bytes, { status: 200, headers });
+    } finally { clearTimeout(timeout); }
+  } else fresh = await fetch(req);
   if (fresh.status !== 200) return Response.error();
   try { await cache.put(req, fresh.clone()); } catch { /* A full cache need not prevent online rendering. */ }
   return fresh;
 }
+
+// First install activates the shell before the large model. Warm and renderer
+// requests share the same verified response; subsequent failures can retry.
+let firstModel;
+async function viewAsset(file) {
+  if (file !== FIRST_MODEL) return loadAsset(file);
+  if (!firstModel) firstModel = loadAsset(file).finally(() => { firstModel = undefined; });
+  return (await firstModel).clone();
+}
+self.addEventListener("message", event => {
+  if (event.data !== "relae:warm-model" || !VIEW.has(new URL(FIRST_MODEL, SCOPE).href)) return;
+  event.waitUntil(viewAsset(FIRST_MODEL).catch(() => {}));
+});
 
 self.addEventListener("fetch", event => {
   const req = event.request;
