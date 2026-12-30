@@ -47,6 +47,30 @@ try {
         if (mode === "reject") navigator.serviceWorker.register = () => Promise.reject(Error("synthetic rejection"));
         if (mode === "throw") navigator.serviceWorker.register = () => { throw Error("synthetic throw"); };
         if (mode === "pending") navigator.serviceWorker.register = () => new Promise(() => {});
+        if (mode === "block" || mode === "pending") {
+          // The page may receive undefined from a blocked registration or a
+          // never-settling promise. Both must avoid the 4 s installer wait.
+          const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+          const fetchOriginal = window.fetch.bind(window);
+          window.coldProbe = {};
+          navigator.serviceWorker.register = (...args) => {
+            window.coldProbe.requested = performance.now();
+            return register(...args).then(value => {
+              window.coldProbe.resolved = performance.now();
+              window.coldProbe.hasRegistration = !!value;
+              return value;
+            }, error => {
+              window.coldProbe.resolved = performance.now();
+              window.coldProbe.hasRegistration = false;
+              throw error;
+            });
+          };
+          window.fetch = (input, init) => {
+            const address = new URL(input instanceof Request ? input.url : input, location.href);
+            if (address.pathname.endsWith("/model/body.glb")) window.coldProbe.model = performance.now();
+            return fetchOriginal(input, init);
+          };
+        }
       }, mode);
       const errors = []; page.on("pageerror", e => errors.push(e.message));
       await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -57,6 +81,13 @@ try {
       await page.keyboard.press("Escape");
       await page.waitForSelector('html[data-ready="1"]', { state: "attached", timeout: 30000 });
       if (mode === "allow") await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      if (mode === "block" || mode === "pending") {
+        const probe = await page.evaluate(() => window.coldProbe);
+        const from = mode === "block" ? probe.resolved : probe.requested;
+        assert.ok(Number.isFinite(from) && Number.isFinite(probe.model), mode + ": missing timing receipt");
+        if (mode === "block") assert.equal(probe.hasRegistration, false);
+        assert.ok(probe.model - from < 3000, mode + ": waited for nonexistent controller");
+      }
       assert.equal(transfers.length, 1, mode + ": duplicate model request");
       assert.deepEqual(transfers, [{ complete: true, bytes: modelBytes }], mode);
       assert.deepEqual(errors, [], mode);

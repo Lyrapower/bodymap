@@ -30,10 +30,13 @@ export function registerOffline() {
     }
     const register = () => {
       try {
-        void worker!.register("./sw.js").then(() => {
-          registrationSucceeded = true;
+        void worker!.register("./sw.js").then(registration => {
+          // A blocked browser may resolve register() with no registration.
+          // Only a real active/waiting/installing worker merits the longer wait.
+          registrationSucceeded = !!(registration?.installing || registration?.waiting || registration?.active);
+          if (!registrationSucceeded) unavailable.abort();
           registrationSettled.abort();
-        }, registrationFailed);
+        }).catch(registrationFailed);
       } catch (e) { registrationFailed(e); }
     };
     if (document.readyState === "complete") register();
