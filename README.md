@@ -24,7 +24,7 @@ The first episode happened before the September 3 visit. The personal timeline k
 
 </details>
 
-Run the [offline example](examples/visit.mjs) from the repository root with Node 22.12+. It uses the same export functions as the app and reads only the bundled fixture. No install or personal details required.
+Run the [offline example](examples/visit.mjs) from the repository root with Node 22.12+. It uses the same export functions as the app and reads only the bundled fixture. Without a visit date the example checks that all four episodes appear. An empty diary yields zero. No install or personal details required.
 
 ```sh
 node examples/visit.mjs en

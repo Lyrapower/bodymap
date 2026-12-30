@@ -12,6 +12,10 @@ assert.equal(personal.summary.episodes, 4);
 assert.equal(visit.window.since_visit, true);
 assert.equal(visit.summary.episodes, 3);
 assert.deepEqual(personal.gaps.map(gap => gap.days), [8, 14]);
+assert.equal(doctorView([], { locale }).summary.episodes, 0);
+const noVisits = doctorView(records.filter(r => r.kind !== 'visit'), { locale });
+assert.equal(noVisits.window.since_visit, false);
+assert.equal(noVisits.summary.episodes, personal.summary.episodes);
 assert.equal(JSON.stringify(records), before);
 
 console.log(locale === 'zh' ? '虚构示例 · 全部记录' : 'Fictional example · All episodes', personal.summary.episodes);
