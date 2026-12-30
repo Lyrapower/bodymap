@@ -1,5 +1,6 @@
 import labels from "../../../assets/model/labels.json";
 import { MODEL } from "../config";
+import { awaitModelWorker } from "../offline";
 import { refineSkin } from "./refine";
 // Loads a body .glb and indexes it by part. Works the same for the placeholder and the Z-Anatomy export:
 // top-level groups name the layer (skin / muscle / bone / deep), each glTF node is one part,
@@ -56,6 +57,7 @@ function partNodeOf(mesh: THREE.Object3D): THREE.Object3D {
 // Do not share Three's URL-keyed in-flight requests between attempts. A new
 // renderer must be able to recover even if an earlier response is still pending.
 async function readModel(url: string, signal: AbortSignal, progress?: (ev: ProgressEvent) => void) {
+  await awaitModelWorker(signal);
   const response = await fetch(url, { signal, redirect: "error" });
   if (response.status !== 200) throw Error("Model unavailable");
   const total = Number(response.headers.get("content-length"));
