@@ -1,0 +1,52 @@
+name: I'm using it · 我在用
+description: Tell us how you use RELAE, or why you stopped · 说说你怎么用，或者为什么不用了
+title: 'In use: '
+body:
+- type: markdown
+  attributes:
+    value: 'Two minutes, in any language. 两分钟，中文也可以。
+
+
+      **This issue is public. Please do not write about your own symptoms or health here.** 这里是公开的，请不要写自己的症状或病情。'
+- type: textarea
+  id: where
+  attributes:
+    label: What do you use it for? · 你拿它做什么？
+    placeholder: Keeping my own record between visits / a class demo / the body model inside our app
+  validations:
+    required: true
+- type: input
+  id: since
+  attributes:
+    label: Since when? (roughly)
+    placeholder: December 2026
+  validations:
+    required: false
+- type: input
+  id: link
+  attributes:
+    label: Public link (optional)
+    description: A repository, a page or a CI run. Leave it empty if the work is private.
+  validations:
+    required: false
+- type: dropdown
+  id: still
+  attributes:
+    label: How is it going?
+    options:
+    - Tried it once
+    - Using it now
+    - Used it for more than a month
+    - Stopped using it
+  validations:
+    required: true
+- type: textarea
+  id: friction
+  attributes:
+    label: What got in the way, or what is missing?
+    description: If you stopped, the reason helps most.
+  validations:
+    required: false
+- type: markdown
+  attributes:
+    value: Nothing from the app is attached to this form. Records stay on your device. 表单不会带上你在应用里的任何记录。

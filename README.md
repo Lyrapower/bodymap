@@ -154,6 +154,8 @@ Records are plain JSON. See [`core/schema/README.md`](core/schema/README.md). Th
 
 Issues and pull requests are welcome; issues labelled [`good first issue`](https://github.com/Lyrapower/bodymap/labels/good%20first%20issue) are small and self-contained. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: every commit is signed off (DCO), and two rules are not negotiable (it records, it never judges; records are points, never interpolated).
 
+**Using RELAE, or its body model in your own project?** [Tell us how](https://github.com/Lyrapower/bodymap/issues/new?template=using-it.yml), even if you stopped. The form is public, so leave your own symptoms out.
+
 ## License
 
 Code: [AGPL-3.0](LICENSE). Body model: CC BY-SA 4.0, see [ATTRIBUTION.md](ATTRIBUTION.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) (DCO).

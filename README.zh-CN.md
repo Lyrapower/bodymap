@@ -61,4 +61,6 @@ npm run dev            # 用手机打开：npm run dev -- --host
 
 欢迎提 issue 和 PR，中文也可以。请先看 [CONTRIBUTING.md](CONTRIBUTING.md)。有两条不能动：只记录，不评判；记录是一个个点，中间不补。
 
+**你在用 RELAE，或者把人体模型用进了自己的项目？** [说说怎么用的](https://github.com/Lyrapower/bodymap/issues/new?template=using-it.yml)，不用了也可以说原因。表单是公开的，请别写自己的症状。
+
 代码 [AGPL-3.0](LICENSE)，人体模型 CC BY-SA 4.0，见 [ATTRIBUTION.md](ATTRIBUTION.md)。
