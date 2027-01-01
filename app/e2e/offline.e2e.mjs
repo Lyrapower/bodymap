@@ -5,6 +5,7 @@
 //    so a pass in step 2 is the worker's doing and not the browser's HTTP cache.
 // Exits 0 only if every check passes.
 import { preview } from "vite";
+import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
 const launch = {
@@ -16,15 +17,48 @@ const ok = (name, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} 
 const watchdog = setTimeout(() => { console.log("FAIL watchdog: offline e2e did not finish in 240 s"); process.exit(2); }, 240000);
 watchdog.unref();
 
-const server = await preview({ root: new URL("..", import.meta.url).pathname, preview: { port: 4174, strictPort: false, host: "127.0.0.1" }, logLevel: "error" });
+// A same-origin, uncached endpoint proves that the origin is reachable online
+// and is not reached offline. No dependency on an external website.
+const probePath = "/__offline_e2e_probe";
+let probeHits = 0;
+const server = await preview({
+  root: new URL("..", import.meta.url).pathname,
+  preview: { port: 4174, strictPort: false, host: "127.0.0.1", headers: { "Cache-Control": "no-store" } },
+  plugins: [{ name: "offline-e2e-probe", configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url !== probePath) return next();
+      probeHits++;
+      res.writeHead(200, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+      res.end("offline-e2e-origin");
+    });
+  } }],
+  logLevel: "error",
+});
 const base = server.resolvedUrls.local[0];
-const url = base + "?e2e";
+const url = base;
 const browser = await chromium.launch({ ...launch, timeout: 30000 });
 const ready = (page, timeout = 60000) => page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout }).then(() => true, () => false);
 
+const activity = "RELAE_OFFLINE_SYNTHETIC_41";
+const readRecords = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const req = indexedDB.open("bodymap", 1);
+  req.onerror = () => reject(req.error);
+  req.onupgradeneeded = () => { req.transaction.abort(); reject(new Error("records DB is missing")); };
+  req.onsuccess = () => {
+    const db = req.result;
+    const tx = db.transaction("records", "readonly");
+    const rows = tx.objectStore("records").getAll();
+    tx.oncomplete = () => { db.close(); resolve(rows.result); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+  };
+}));
+const readExact = async (page, expected) => assert.deepEqual(await readRecords(page), expected);
+const probe = page => page.evaluate(path => fetch(path, { cache: "no-store" })
+  .then(async r => r.ok ? await r.text() : "http-error", () => "blocked"), probePath);
+
 try {
   // --- with the service worker ---
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-US", reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto(url);
   ok("first visit loads the body", await ready(page));
@@ -47,16 +81,57 @@ try {
   const blockers = installabilityErrors.map((e) => e.errorId).filter((id) => id !== "in-incognito");
   ok("the browser can install it", manifestUrl.endsWith("/manifest.webmanifest") && !errors.length && !blockers.length, JSON.stringify({ errors, blockers }));
 
-  // Save one record the way the app does (IndexedDB), so the offline reload has something to keep.
-  const before = await page.evaluate(async () => { const s = window.__bodymap.state; await s.add("note"); return s.all.length; });
-  ok("a record is saved before going offline", before >= 1, `records: ${before}`);
+  // Exercise the visitor's actual save path, without the ?e2e state hook.
+  assert.equal(await page.evaluate(() => typeof window.__bodymap), "undefined");
+  assert.deepEqual(await readRecords(page), []);
+  await page.click("[data-t=quick]");
+  await page.click("[data-t=details]");
+  await page.fill('[data-t-aria="context.activity"]', activity);
+  await page.click(".sheet.in [data-t=save]");
+  await page.waitForSelector(".sheet", { state: "detached" });
+  const before = await readRecords(page);
+  assert.equal(before.length, 2, "initial record and edited revision");
+  assert.ok(before.some(r => r.context?.activity === activity));
+  ok("visible save persists both IndexedDB revisions", true);
+  assert.equal(await probe(page), "offline-e2e-origin");
+  assert.equal(probeHits, 1);
+  assert.equal(await page.evaluate(async path => !!await caches.match(path), probePath), false);
   await ctx.setOffline(true);
-  const offlineFetch = await page.evaluate(() => fetch("https://example.com/", { mode: "no-cors" }).then(() => "reached", () => "blocked"));
-  ok("network is really cut", offlineFetch === "blocked", offlineFetch);
-  await page.reload();
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(await probe(page), "blocked");
+  assert.equal(probeHits, 1, "offline probe must not reach origin");
+  ok("local origin reachable online, blocked offline", true);
+  const response = await page.reload();
+  assert.ok(response?.fromServiceWorker(), "offline navigation must come from worker");
   ok("offline reload loads the body", await ready(page));
-  const after = await page.evaluate(() => window.__bodymap.state.all.length);
-  ok("stored records survive the offline reload", after === before, `${before} -> ${after}`);
+  await readExact(page, before);
+  await page.click('[data-t="tab.history"]');
+  await page.click(".sheet.in .card[data-kind=episode]");
+  await page.getByText(activity, { exact: true }).waitFor();
+  ok("both exact records survive and history displays the saved activity", true);
+
+  // Negative control in this disposable synthetic profile: change only a nested
+  // field. A row-count check would pass, but the same exact readback must fail.
+  await page.evaluate(activity => new Promise((resolve, reject) => {
+    const req = indexedDB.open("bodymap", 1);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction("records", "readwrite");
+      const rows = tx.objectStore("records").getAll();
+      rows.onsuccess = () => {
+        const row = rows.result.find(r => r.context?.activity === activity);
+        if (!row) { tx.abort(); return; }
+        row.context.activity = "RELAE_SYNTHETIC_SUBSTITUTION";
+        tx.objectStore("records").put(row);
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error("mutation failed")); };
+    };
+  }), activity);
+  assert.equal((await readRecords(page)).length, before.length);
+  await assert.rejects(() => readExact(page, before), { code: "ERR_ASSERTION" });
+  ok("same-count nested-field substitution rejected", true);
   await ctx.close();
 
   // --- control: service workers blocked ---
